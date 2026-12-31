@@ -22,11 +22,11 @@ O site SHALL oferecer endereço, título e descrição próprios para início, t
 - **THEN** o site responde com código 404 e uma página com caminho de volta ao início
 
 ### Requirement: Temporada atual calculada pela data
-O site SHALL mostrar qual temporada está em andamento, o quanto dela já passou e quando termina, calculando pelas datas de início e fim no horário de Brasília.
+O site SHALL mostrar qual temporada está em andamento, o quanto dela já passou e quando termina, calculando pela data de início de cada uma no horário de Brasília. Uma temporada SHALL terminar quando a seguinte começa. As datas definidas pela equipe no painel SHALL valer sobre as do conteúdo.
 
 #### Scenario: Temporada em andamento
 - **WHEN** a data atual está entre o início e o fim de uma temporada
-- **THEN** ela aparece como a atual, com texto, progresso e data de término
+- **THEN** ela aparece como a atual, com texto, progresso e quantos dias faltam para a próxima
 
 #### Scenario: Virada de temporada
 - **WHEN** chega a data em que uma temporada termina e a seguinte começa
@@ -34,7 +34,7 @@ O site SHALL mostrar qual temporada está em andamento, o quanto dela já passou
 
 #### Scenario: Temporada futura
 - **WHEN** a temporada ainda não começou
-- **THEN** o site mostra o nome e a data de início, sem barra de progresso
+- **THEN** o site mostra o nome, a data de início e quantos dias faltam, sem barra de progresso
 
 ### Requirement: Novidades em ordem de data
 O site SHALL listar as novidades da mais recente para a mais antiga e dar a cada uma sua própria página.

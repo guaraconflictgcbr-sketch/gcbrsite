@@ -13,6 +13,9 @@ export async function discordSimulado(entrada: string | URL | Request, init?: Re
     if (code === 'erro-500') return new Response('ops', { status: 500 });
     return Response.json({ access_token: `segredo-${code}`, refresh_token: 'segredo-renovar', token_type: 'Bearer', expires_in: 604800, scope: 'identify' });
   }
-  const pessoa = pessoas[pedido.headers.get('authorization')?.replace('Bearer segredo-', '') ?? ''];
+  const code = pedido.headers.get('authorization')?.replace('Bearer segredo-', '') ?? '';
+  // Nos testes de navegador, o code já diz quem é: identificador~nick.
+  const [id = '', nick = ''] = code.split('~');
+  const pessoa = nick ? { id, username: decodeURIComponent(nick), global_name: null } : pessoas[code];
   return pessoa ? Response.json({ discriminator: '0', avatar: null, verified: true, ...pessoa }) : new Response('ops', { status: 503 });
 }

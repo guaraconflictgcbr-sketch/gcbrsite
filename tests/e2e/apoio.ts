@@ -1,0 +1,81 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import { expect, test as base, type Page } from '@playwright/test';
+import pg from 'pg';
+import { novaReferencia } from '@/lib/referencia';
+
+export { expect };
+
+const numero = () => randomInt(1, 255);
+
+/** O Caddy informa o endereço de quem acessa. Aqui cada teste tem o seu, para não dividir o limite de tentativas. */
+export const test = base.extend({
+  extraHTTPHeaders: async ({}, usar) => usar({ 'x-real-ip': `10.${numero()}.${numero()}.${numero()}` }),
+});
+
+export async function sql<T extends object = Record<string, unknown>>(texto: string, valores: unknown[] = []): Promise<T[]> {
+  const cliente = new pg.Client({ connectionString: 'postgres://postgres:postgres@127.0.0.1:5598/postgres' });
+  await cliente.connect();
+  try {
+    return (await cliente.query(texto, valores)).rows as T[];
+  } finally {
+    await cliente.end();
+  }
+}
+
+export type Pessoa = { discordId: string; nick: string };
+export const novaPessoa = (nick = 'jogador'): Pessoa => ({ discordId: `9${Array.from({ length: 17 }, () => randomInt(10)).join('')}`, nick: `${nick}${randomInt(1e6)}` });
+
+/** No lugar da tela do Discord, uma página com os botões de autorizar e cancelar. */
+export async function simularDiscord(page: Page, pessoa: Pessoa) {
+  await page.context().route('https://cdn.discordapp.com/**', (rota) => rota.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
+  await page.context().route('https://discord.com/**', (rota) => {
+    const pedido = new URL(rota.request().url());
+    const volta = (parametros: Record<string, string>) =>
+      `${pedido.searchParams.get('redirect_uri')}?${new URLSearchParams({ ...parametros, state: pedido.searchParams.get('state')! })}`.replaceAll('&', '&amp;');
+    const code = `${pessoa.discordId}~${encodeURIComponent(pessoa.nick)}`;
+    return rota.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<h1>Discord</h1><p>${pedido.searchParams.get('scope')}</p><a href="${volta({ code })}">Autorizar</a> <a href="${volta({ error: 'access_denied' })}">Cancelar</a>`,
+    });
+  });
+}
+
+/** Entra pela tela de entrada e devolve o identificador da conta no banco. */
+export async function entrar(page: Page, pessoa: Pessoa = novaPessoa(), voltar = '/perfil') {
+  await simularDiscord(page, pessoa);
+  await page.goto(`/entrar?voltar=${encodeURIComponent(voltar)}`);
+  await page.getByRole('button', { name: 'Entrar com Discord' }).click();
+  await page.getByRole('link', { name: 'Autorizar' }).click();
+  await expect(page.getByRole('link', { name: `Perfil de ${pessoa.nick}` })).toBeVisible();
+  const [conta] = await sql<{ usuario_id: string }>('select usuario_id from conta where identificador = $1', [pessoa.discordId]);
+  return { ...pessoa, id: conta!.usuario_id };
+}
+
+export const tornarEquipe = (id: string, valor = true) => sql('update usuario set equipe = $1 where id = $2', [valor, id]);
+
+/** Grava um VIP já pago há `dias` dias. */
+export async function vipPagoHa(conta: { id: string } & Pessoa, nivel: number, dias: number): Promise<string> {
+  const referencia = novaReferencia();
+  const [pedido] = await sql<{ id: string }>(
+    `insert into pedido (referencia, usuario_id, chave, situacao, total_centavos, nome_real, nick_jogo, discord_id, discord_nick, pago_em)
+     values ($1, $2, $3, 'ENTREGUE', 7500, 'Pessoa Teste', 'Teste', $4, $5, now() - make_interval(days => $6)) returning id`,
+    [referencia, conta.id, randomUUID(), conta.discordId, conta.nick, dias],
+  );
+  await sql(`insert into pedido_item (pedido_id, ordem, produto_id, nome, preco_centavos, quantidade, vip_nivel) values ($1, 0, $2, 'VIP', 7500, 1, $3)`, [pedido!.id, `vip-${nivel}`, nivel]);
+  return referencia;
+}
+
+/** Fecha um pedido pela tela, com o que já estiver no carrinho, e devolve a referência mostrada. */
+export async function fecharPedido(page: Page, nomeReal = 'Maria da Silva', nickJogo = '[GC] Falcão') {
+  await page.goto('/fechar');
+  await page.getByLabel('Nome real').fill(nomeReal);
+  await page.getByLabel('Nick no jogo').fill(nickJogo);
+  await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
+  await page.waitForURL(/\/pedidos\/GC-/);
+  return page.getByRole('heading', { level: 1 }).innerText();
+}
+
+export const porNoCarrinho = async (page: Page, itens: Record<string, number>) => {
+  if (page.url() === 'about:blank') await page.goto('/');
+  await page.evaluate((c) => localStorage.setItem('guara-carrinho', JSON.stringify(c)), itens);
+};

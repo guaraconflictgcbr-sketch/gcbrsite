@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth';
 
 /** Só o que o site usa. A biblioteca traz outras rotas, como a de mudar o próprio nome, que não devem existir aqui. */
-const LIBERADAS = new Set(['sign-in/social', 'callback/discord', 'sign-out']);
+const LIBERADAS = new Set(['sign-in/social', 'callback/discord']);
 
 type Contexto = { params: Promise<{ tudo: string[] }> };
 

@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "next build && playwright test",
     "banco:local": "node scripts/banco-local.mjs",
     "banco:gerar": "drizzle-kit generate",
     "banco:migrar": "node scripts/migrar.mjs",
@@ -31,7 +31,6 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
-    "@electric-sql/pglite-socket": "^0.3.5",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
@@ -39,8 +38,10 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "^17.12.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "jsqr": "^1.4.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

@@ -124,12 +124,14 @@ img { display: block; }
 
 /* Faixas de temporada */
 .prox { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.prox article { position: relative; min-height: 330px; display: flex; align-items: flex-end; padding: 26px var(--lado) 22px; overflow: hidden; background: var(--breu); }
+/* O chão do desenho continua abaixo dele, para o texto nunca cair sobre a neve ou a areia. */
+.prox .quadro { position: absolute; inset: 0 0 52px; }
+.prox article { position: relative; min-height: 360px; display: flex; align-items: flex-end; padding: 26px var(--lado) 22px; overflow: hidden; background: var(--breu); }
 .prox .cena { object-fit: cover; object-position: center bottom; }
 .prox div { position: relative; }
 .prox h2, .prox h3 { font-size: clamp(34px, 4vw, 50px); }
 .prox p { margin-top: 2px; }
-@media (max-width: 640px) { .prox article { min-height: 250px; padding-bottom: 14px; } }
+@media (max-width: 640px) { .prox article { min-height: 290px; padding-bottom: 14px; } }
 
 /* Novidades */
 .nots { list-style: none; padding: 0; }
@@ -237,6 +239,7 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 .claro :is(input:not([type='checkbox']), select, textarea), dialog :is(input:not([type='checkbox']), textarea) { background: #fff8ef; color: var(--noite); }
 [aria-invalid='true'] { border-color: var(--erro-no-claro) !important; box-shadow: 0 0 0 1px var(--erro-no-claro); }
 .marcar { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; min-height: 44px; padding: 8px 0; }
+.av.marcar { padding: 12px 14px; color-scheme: light; }
 .marcar input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--noite); flex: none; }
 
 /* Perfil e pedidos */
@@ -256,6 +259,7 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 .ped a { display: block; padding: 18px 0; text-decoration: none; }
 .ped a:hover b:first-child { text-decoration: underline; }
 .ped .l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
+.ped .l > * { overflow-wrap: anywhere; }
 .ped .l b { font-size: 19px; }
 .sit { font-weight: 700; }
 .sit.AGUARDANDO { color: var(--sol); }
@@ -267,6 +271,7 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 .passos h2 { font-size: 27px; }
 .passos .c { display: grid; gap: 14px; justify-items: start; }
 .pix { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; width: 100%; background: var(--terra); padding: 18px; border-radius: 4px; }
+.pix .pilha { align-content: start; }
 .pix .qr { background: #fff; width: 200px; height: 200px; }
 .pix .qr svg { display: block; width: 100%; height: 100%; }
 @media (max-width: 560px) { .pix { grid-template-columns: minmax(0, 1fr); } .passos > li { grid-template-columns: 30px minmax(0, 1fr); } }
@@ -278,7 +283,7 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 .filtros a:hover { text-decoration: underline; }
 .filtros a[aria-current] { box-shadow: inset 0 -3px var(--guara); }
 .eventos { list-style: none; padding: 0; }
-.eventos li { padding: 12px 0; border-top: 1px solid var(--linha); }
+.eventos li { padding: 12px 0; border-top: 1px solid var(--linha); overflow-wrap: anywhere; }
 
 /* Rodapé */
 .rod { padding: 30px var(--lado) 40px; background: var(--breu); }

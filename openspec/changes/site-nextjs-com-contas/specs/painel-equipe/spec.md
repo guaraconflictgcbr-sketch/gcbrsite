@@ -66,3 +66,18 @@ O site SHALL registrar cada mudança de situação com autor, data e motivo quan
 #### Scenario: Consulta do histórico
 - **WHEN** a equipe abre um pedido
 - **THEN** vê todas as mudanças de situação em ordem, com quem fez cada uma
+
+### Requirement: Dias até as próximas temporadas
+O painel SHALL permitir que a equipe defina quantos dias faltam para cada temporada que ainda não começou. O site SHALL guardar a data correspondente no horário de Brasília, para a contagem diminuir sozinha.
+
+#### Scenario: Equipe muda os dias
+- **WHEN** a equipe informa que falta 1 dia para a próxima temporada
+- **THEN** as páginas do site mostram essa contagem na hora, sem publicar o site de novo, e a temporada vira à meia-noite seguinte
+
+#### Scenario: Começar hoje
+- **WHEN** a equipe informa 0 dias
+- **THEN** a temporada passa a ser a atual na hora e ainda pode ser adiada no mesmo dia
+
+#### Scenario: Valor que não serve
+- **WHEN** o valor não é um número inteiro de 0 a 365, ou deixa uma temporada começar antes da anterior
+- **THEN** o painel explica o problema e nenhuma data muda

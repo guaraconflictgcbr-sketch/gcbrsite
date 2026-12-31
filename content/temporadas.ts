@@ -13,6 +13,8 @@ export type Temporada = {
     descricao: string;
     /** Cor do céu, para o fundo atrás do texto no celular. */
     fundo: string;
+    /** Cor do chão no desenho estreito, onde fica o nome da temporada. */
+    chao: string;
     texto: 'claro' | 'escuro';
   };
 };
@@ -34,6 +36,7 @@ export const temporadas: Temporada[] = [
       faixa: '/cenas/egito-faixa.svg',
       descricao: 'Um lobo-guará em pé numa duna, em alerta, com pirâmides, uma patrulha e dois helicópteros ao fundo',
       fundo: '#dc6420',
+      chao: '#2a140b',
       texto: 'escuro',
     },
   },
@@ -48,6 +51,7 @@ export const temporadas: Temporada[] = [
       faixa: '/cenas/leste-faixa.svg',
       descricao: 'Um lobo-guará na neve, com um blindado, soldados e pinheiros ao fundo',
       fundo: '#3c4650',
+      chao: '#1c2329',
       texto: 'claro',
     },
   },
@@ -62,6 +66,7 @@ export const temporadas: Temporada[] = [
       faixa: '/cenas/litoral-faixa.svg',
       descricao: 'Um lobo-guará numa praia com barreiras de metal, com lanchas de desembarque e navios chegando',
       fundo: '#174246',
+      chao: '#241710',
       texto: 'claro',
     },
   },

@@ -38,7 +38,6 @@ export default async function TemporadasDaEquipe() {
           </div>
           {ajustaveis.length ? (
             <DiasDasTemporadas
-              key={ajustaveis.map((t) => t.inicio).join()}
               hoje={diaEmBrasilia(agora)}
               maximo={MAXIMO_DE_DIAS}
               linhas={ajustaveis.map(({ numero, nome, faltam }) => ({ numero, nome, faltam }))}

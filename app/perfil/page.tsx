@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { NickNoJogo } from '@/components/nick-no-jogo';
 import { PainelDoVip } from '@/components/painel-do-vip';
-import { Sair } from '@/components/sair';
 import { porExtenso } from '@/lib/datas';
 import { banco } from '@/lib/db';
 import { reais } from '@/lib/dinheiro';
@@ -11,6 +10,7 @@ import { paginaPrivada } from '@/lib/pagina';
 import { pedidosDaConta, vipDaConta } from '@/lib/pedidos';
 import { mostrarReferencia } from '@/lib/referencia';
 import { exigirConta } from '@/lib/sessao';
+import { sair } from './acoes';
 
 export const metadata = paginaPrivada('Perfil');
 
@@ -31,7 +31,9 @@ export default async function Perfil() {
               </div>
             </div>
             <NickNoJogo nick={conta.nickJogo ?? ''} />
-            <Sair />
+            <form action={sair}>
+              <button className="lk">Sair da conta</button>
+            </form>
           </div>
           <div id="pedidos">
             <h2 style={{ marginBottom: 20 }}>Pedidos</h2>

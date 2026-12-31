@@ -112,6 +112,10 @@ O início dá o maior peso à temporada atual; o resto da página é mais quieto
 - O Guará da capa estava infantil. Passa a ter proporção real, traço anguloso, contraluz e postura de alerta (`public/cenas/egito.svg`).
 - O site precisa lembrar o Arma Reforger. Entram patrulha e helicópteros nas cenas, curvas de nível e quadrícula de mapa nas faixas de temporada e VIP, verde-oliva como cor de apoio e insígnias de patente nos níveis de VIP. Tudo desenhado para o site, sem usar logos ou imagens do jogo.
 
+Também em 31/12/2026, o dono do projeto trocou a ordem das temporadas: Leste Europeu é a 2, a partir de 1º de janeiro de 2027, e Beach War é a 3.
+
+**Dias até a próxima temporada.** O painel recebe dias e grava a data de início em `temporada_inicio`. Guardar o número de dias exigiria alguém para diminuir a conta todo dia. Sem data gravada, vale a do conteúdo. Se o banco falhar, as páginas públicas também usam a do conteúdo e continuam abrindo.
+
 ### 9. Publicação
 
 - Serviço `guara-web` com usuário próprio, escutando só em `127.0.0.1`, com limite de memória, atrás do Caddy.

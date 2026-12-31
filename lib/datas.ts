@@ -18,10 +18,12 @@ export const diaEmBrasilia = (instante: Date): number => diaDe(partes.format(ins
 
 const comoData = (quando: Date | string): Date => new Date((typeof quando === 'string' ? diaDe(quando) : diaEmBrasilia(quando)) * DIA_MS);
 
-/** "7 de janeiro" */
-export const porExtenso = (quando: Date | string): string => fmtDia.format(comoData(quando));
+const comOrdinal = (texto: string): string => texto.replace(/^1 de /, '1º de ');
+
+/** "7 de janeiro". O primeiro dia do mês sai como "1º de janeiro". */
+export const porExtenso = (quando: Date | string): string => comOrdinal(fmtDia.format(comoData(quando)));
 /** "7 de janeiro de 2027" */
-export const porExtensoComAno = (quando: Date | string): string => fmtDiaAno.format(comoData(quando));
+export const porExtensoComAno = (quando: Date | string): string => comOrdinal(fmtDiaAno.format(comoData(quando)));
 /** "31 de dezembro, 14:30" */
 export const comHora = (quando: Date): string => `${porExtenso(quando)}, ${fmtHora.format(quando)}`;
 export const hora = (quando: Date): string => fmtHora.format(quando);
