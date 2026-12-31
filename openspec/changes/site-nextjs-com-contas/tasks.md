@@ -1,0 +1,80 @@
+# Tasks
+
+Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem contas, senhas ou aprovação.
+
+## 1. Aprovação do visual
+
+- [x] 1.1 Montar um protótipo navegável de início, loja e perfil, em 360 px e em tela larga, seguindo a tabela de direção visual do design.md; verificar que abre no navegador sem erros
+- [x] 1.2 **(dono)** Aprovar ou ajustar o protótipo; verificar que a decisão foi registrada no design.md
+
+## 2. Base do projeto
+
+- [x] 2.1 Criar a tag `site-estatico` e a branch de trabalho; verificar que a tag aponta para o commit do site atual
+- [ ] 2.2 Criar a aplicação Next.js com TypeScript, lint, Vitest e Playwright; verificar que compilação, lint e um teste de exemplo passam
+- [ ] 2.3 Criar `.env.example` e a validação das variáveis ao iniciar; verificar com teste que a falta de uma variável impede o início com mensagem clara
+- [ ] 2.4 Criar cores, tipografia e componentes de base a partir do protótipo aprovado; verificar com teste que os pares de texto e fundo têm contraste mínimo de 4,5:1
+
+## 3. Conteúdo e páginas públicas
+
+- [ ] 3.1 Levar temporadas, novidades, produtos, mods e histórias para `content/` com tipos; verificar com teste que quantidades e preços batem com o `index.html`
+- [ ] 3.2 Implementar o cálculo da temporada em horário de Brasília; verificar com testes o primeiro dia, o último dia, a virada e a temporada futura
+- [ ] 3.3 Reescrever os textos sem jargão decorativo e montar início, temporada, novidades, histórias e a página 404; verificar com Playwright os endereços, os títulos e a ordem das novidades
+- [ ] 3.4 Montar a página de mods com busca e cópia do nome; verificar com Playwright busca com resultado, sem resultado e grupo vazio
+- [ ] 3.5 Criar a página de privacidade e as prévias de compartilhamento; verificar título, descrição e imagem em cada tipo de página
+- [ ] 3.6 Verificar com Playwright todas as páginas em 360 px sem rolagem horizontal, com foco visível no teclado e com movimento reduzido
+
+## 4. Banco de dados
+
+- [ ] 4.1 Definir as tabelas de contas, pedidos, itens e eventos e gerar a primeira migração; verificar que ela aplica em um banco vazio nos testes
+- [ ] 4.2 Garantir no banco referência e chave de idempotência únicas, valores positivos e situações válidas; verificar com testes que dados inválidos são recusados
+
+## 5. Contas
+
+- [ ] 5.1 Configurar a entrada com Discord pedindo só a identidade; verificar com um provedor simulado primeiro acesso, retorno com nick novo, recusa e Discord indisponível, e que nenhum e-mail real é gravado
+- [ ] 5.2 Configurar sessões, saída e limite de requisições com o endereço real informado pelo Caddy; verificar com testes que a sessão encerrada não vale mais e que um cabeçalho forjado não contorna o limite
+- [ ] 5.3 Montar as telas de entrada e perfil, com volta à página de origem só dentro do site; verificar com Playwright o fluxo completo e a recusa de endereço externo
+- [ ] 5.4 Documentar no README a configuração da aplicação no Discord, com os endereços de retorno do provisório e do domínio; verificar que os nomes das variáveis batem com o `.env.example`
+
+## 6. Loja e pedidos
+
+- [ ] 6.1 Portar o gerador de Pix para TypeScript com a referência no `txid`; verificar com testes que, com os mesmos dados, o código é igual ao do site atual e que o CRC confere
+- [ ] 6.2 Montar a loja com a comparação dos VIPs e o carrinho guardado no navegador; verificar com Playwright a persistência e a troca de nível de VIP
+- [ ] 6.3 Implementar a criação do pedido no servidor; verificar com testes preço adulterado, produto inexistente, campo vazio, clique duplo e limite de 5 em aberto
+- [ ] 6.4 Montar a página do pedido com copia e cola, QR code e mensagem do ticket; verificar com teste que o QR contém o mesmo código e que a mensagem não traz o nome real
+- [ ] 6.5 Mostrar os pedidos no perfil; verificar com teste que o pedido de outra conta responde 404
+
+## 7. VIP
+
+- [ ] 7.1 Implementar o cálculo de nível e vencimento; verificar com testes ativação, renovação antecipada, compra após vencer, troca de nível e cancelamento de cada um
+- [ ] 7.2 Mostrar o VIP no perfil e o aviso de troca de nível antes de fechar o pedido; verificar com Playwright VIP ativo, perto de vencer, vencido e a troca
+
+## 8. Painel da equipe
+
+- [ ] 8.1 Criar a verificação de equipe no servidor e o comando para dar e retirar a marca; verificar com testes que conta comum recebe 404 em cada página e ação e que a retirada vale na hora
+- [ ] 8.2 Implementar as mudanças de situação com registro de eventos; verificar com testes a ordem permitida, duas confirmações simultâneas e o motivo obrigatório no cancelamento
+- [ ] 8.3 Montar fila, filtros, busca e página do pedido com conferência, histórico e comando do bot; verificar com Playwright o caminho da referência até a entrega
+- [ ] 8.4 Escrever em `docs/equipe.md` o passo a passo do atendimento junto com o ticket; verificar que as telas citadas existem
+
+## 9. Publicação no endereço provisório
+
+- [ ] 9.1 **(dono)** Cadastrar os endereços de retorno na aplicação do Discord e colocar o segredo dela no arquivo do servidor; verificar que a tela de autorização do Discord abre com o nome certo e só pede a identidade
+- [ ] 9.2 Criar banco, usuário e serviço na VPS, sem tocar nos outros projetos; verificar que o banco só aceita conexão local e que o serviço escuta só em `127.0.0.1`
+- [ ] 9.3 Escrever `scripts/publicar.sh` com compilação limitada, migração, troca de versão e volta automática; verificar publicando uma versão quebrada de propósito no provisório e vendo a anterior continuar no ar
+- [ ] 9.4 Configurar o backup diário; verificar restaurando um backup em um banco temporário
+- [ ] 9.5 Apontar o endereço provisório para o serviço; verificar que os outros sites da VPS respondem igual antes e depois
+- [ ] 9.6 Atualizar o README com publicação, volta atrás e restauração do banco; verificar executando cada comando descrito
+
+## 10. Verificação final e troca
+
+- [ ] 10.1 Percorrer no provisório a entrada com Discord, um pedido, a confirmação e o VIP; verificar que não há erros no navegador nem no log do serviço
+- [ ] 10.2 **(dono)** Pagar um pedido real de valor baixo; verificar que o banco aceita o código e o que aparece no extrato
+- [ ] 10.3 Fazer uma revisão de segurança de contas, pedidos e painel; verificar que não resta falha séria em aberto
+- [ ] 10.4 **(dono)** Aprovar a troca; verificar que a aprovação foi dada depois de 10.1 a 10.3
+- [ ] 10.5 Apontar o domínio para o serviço novo e juntar a branch à `main`; verificar HTTPS, `www`, a entrada com Discord no domínio e os outros sites da VPS
+- [ ] 10.6 **(dono)** Desligar o GitHub Pages nas configurações do repositório; verificar que o endereço antigo do GitHub não abre mais o site
+
+## Workflow follow-up
+
+- Arquivar esta mudança depois da troca concluída.
+- Propor em outra mudança a integração com o bot, para dar o cargo do VIP sozinho.
+- Propor em outra mudança o cadastro com e-mail e senha, se ainda fizer falta.
