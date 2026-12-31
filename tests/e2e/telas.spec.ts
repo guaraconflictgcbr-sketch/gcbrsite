@@ -31,7 +31,7 @@ test('páginas de quem entrou cabem na tela, mesmo com nick comprido', async ({ 
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await page.waitForURL(/\/pedidos\/GC-/);
   const referencia = await page.getByRole('heading', { level: 1 }).innerText();
-  for (const caminho of ['/perfil', `/pedidos/${referencia}`, '/equipe', `/equipe/${referencia}`, '/equipe/temporadas']) await conferirLargura(page, caminho);
+  for (const caminho of ['/perfil', `/pedidos/${referencia}`, '/equipe', `/equipe/${referencia}`, '/equipe/temporadas', '/equipe/novidades', '/equipe/novidades/nova', '/equipe/mods']) await conferirLargura(page, caminho);
 });
 
 test('em telas largas, os desenhos aparecem sem cortar o que importa', async ({ page }) => {

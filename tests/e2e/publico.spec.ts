@@ -1,5 +1,6 @@
-import { novidades } from '@/content/novidades';
-import { expect, test } from './apoio';
+import { expect, sql, test } from './apoio';
+
+const publicadas = () => sql<{ slug: string; titulo: string; resumo: string }>('select slug, titulo, resumo from novidade where publicada order by data desc, criado_em desc');
 
 test('cada assunto abre direto, com título e descrição próprios', async ({ page }) => {
   const vistos = new Set<string>();
@@ -23,7 +24,7 @@ test('a imagem da prévia existe', async ({ request }) => {
 });
 
 test('a prévia de uma novidade leva o título e o resumo dela', async ({ page }) => {
-  const [primeira] = novidades;
+  const [primeira] = await publicadas();
   await page.goto(`/novidades/${primeira!.slug}`);
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', primeira!.titulo);
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', primeira!.resumo);
@@ -39,7 +40,7 @@ test('endereço que não existe responde 404 com volta ao início', async ({ pag
 
 test('novidades vêm da mais recente para a mais antiga', async ({ page }) => {
   await page.goto('/novidades');
-  await expect(page.locator('main h2')).toHaveText(novidades.map((n) => n.titulo));
+  await expect(page.locator('main h2')).toHaveText((await publicadas()).map((n) => n.titulo));
 });
 
 test('busca de mods', async ({ page, context }) => {

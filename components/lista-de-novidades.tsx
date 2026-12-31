@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import type { Novidade } from '@/content/novidades';
 import { porExtenso } from '@/lib/datas';
+import type { Novidade } from '@/lib/novidades';
 
 export function ListaDeNovidades({ novidades, titulo: Titulo = 'h3' }: { novidades: Novidade[]; titulo?: 'h2' | 'h3' }) {
   return (

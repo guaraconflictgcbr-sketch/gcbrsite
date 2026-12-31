@@ -27,6 +27,7 @@ const site = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start'
     PIX_CHAVE: '00000000-0000-4000-8000-000000000000',
     PIX_NOME: 'GUARA CONFLICT',
     PIX_CIDADE: 'BRASILIA',
+    BOT_SEGREDO: 'segredo-do-bot-so-dos-testes-1234567',
   },
 });
 site.on('exit', async (codigo) => {

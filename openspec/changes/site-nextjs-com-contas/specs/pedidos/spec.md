@@ -83,8 +83,35 @@ Enquanto o pedido aguarda pagamento, o site SHALL mostrar o Pix copia e cola e o
 - **WHEN** o pedido não está mais aguardando pagamento
 - **THEN** o código Pix deixa de ser exibido
 
+### Requirement: Comprovante do pedido
+Depois de fechar o pedido, o site SHALL gerar uma imagem com a referência, os itens, as quantidades, o valor de cada item, o total, os nicks e a data, a partir do pedido salvo. A imagem SHALL dizer que não prova o pagamento e SHALL não levar o nome real.
+
+#### Scenario: Salvar o comprovante
+- **WHEN** o jogador abre o pedido que acabou de fechar
+- **THEN** vê o comprovante e pode baixar a imagem ou copiá-la para colar no Discord
+
+#### Scenario: Orientações de compra
+- **WHEN** o pedido aguarda pagamento
+- **THEN** o passo a passo manda enviar no ticket o comprovante do pedido e o do Pix
+
+#### Scenario: Comprovante de outra pessoa
+- **WHEN** alguém abre o endereço do comprovante de um pedido que não é seu
+- **THEN** o site responde como se ele não existisse
+
+#### Scenario: Pedido cancelado
+- **WHEN** o pedido foi cancelado
+- **THEN** a página não oferece mais o comprovante
+
 ### Requirement: Continuação no ticket do Discord
-Depois do pedido, o site SHALL orientar a abrir um ticket no Discord e SHALL oferecer uma mensagem pronta para copiar com a referência, os itens e o valor.
+Depois do pedido, o site SHALL orientar a abrir um ticket no Discord. Com o bot respondendo, SHALL oferecer um botão que abre o ticket com os dados do pedido. SHALL sempre oferecer uma mensagem pronta para copiar com a referência, os itens e o valor, enquanto o ticket não estiver aberto.
+
+#### Scenario: Ticket aberto pelo site
+- **WHEN** o jogador escolhe abrir o ticket
+- **THEN** a página mostra o link do canal assim que o bot responde, sem precisar recarregar
+
+#### Scenario: Jogador fora do servidor
+- **WHEN** a conta não está no servidor do Discord
+- **THEN** a página explica que é preciso entrar nele e permite tentar de novo
 
 #### Scenario: Mensagem copiada
 - **WHEN** a pessoa escolhe copiar a mensagem do ticket

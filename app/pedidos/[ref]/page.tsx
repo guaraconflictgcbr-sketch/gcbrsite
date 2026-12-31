@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
+import { Comprovante } from '@/components/comprovante';
 import { Copiar } from '@/components/copiar';
+import { TicketDoPedido } from '@/components/ticket-do-pedido';
 import { DISCORD } from '@/content/contatos';
-import { ambiente } from '@/lib/ambiente';
+import { ambiente, botLigado } from '@/lib/ambiente';
+import { botAtivo, tarefasDoPedido, type Tarefa } from '@/lib/bot';
 import { comHora } from '@/lib/datas';
 import { banco } from '@/lib/db';
 import { reais } from '@/lib/dinheiro';
-import { mensagemDoTicket, nomeDaSituacao } from '@/lib/exibicao';
+import { alturaDoComprovante, descreverItens, LARGURA_DO_COMPROVANTE, mensagemDoTicket, nomeDaSituacao, textoDoErro } from '@/lib/exibicao';
 import { paginaPrivada } from '@/lib/pagina';
 import { buscarPedido, eventosDoPedido, type Pedido } from '@/lib/pedidos';
 import { codigoPix } from '@/lib/pix';
@@ -50,11 +53,45 @@ export default async function PaginaDoPedido({ params }: { params: Promise<{ ref
   );
 }
 
+function ComprovanteDoPedido({ pedido }: { pedido: Pedido }) {
+  return (
+    <Comprovante
+      referencia={mostrarReferencia(pedido.referencia)}
+      largura={LARGURA_DO_COMPROVANTE}
+      altura={alturaDoComprovante(pedido.itens.length)}
+      resumo={`${descreverItens(pedido.itens)}. Total de ${reais(pedido.totalCentavos)}.`}
+    />
+  );
+}
+
+function TicketAMao({ mensagem }: { mensagem: string }) {
+  return (
+    <>
+      <p>Abra um ticket e cole esta mensagem:</p>
+      <code className="codigo" data-testid="mensagem">
+        {mensagem}
+      </code>
+      <div className="par">
+        <Copiar className="bt contorno" texto={mensagem} aviso="Mensagem copiada">
+          Copiar mensagem
+        </Copiar>
+        <a className="bt contorno" href={DISCORD} target="_blank" rel="noopener">
+          Abrir o Discord
+        </a>
+      </div>
+    </>
+  );
+}
+
+const estadoDoTicket = (t?: Tarefa) => (t ? ({ PENDENTE: 'esperando', FEITA: 'aberto', FALHOU: 'falhou' } as const)[t.situacao] : 'nenhum');
+
 async function Pagar({ pedido }: { pedido: Pedido }) {
   const { PIX_CHAVE, PIX_CIDADE, PIX_NOME } = ambiente();
   const codigo = codigoPix({ chave: PIX_CHAVE, nome: PIX_NOME, cidade: PIX_CIDADE, centavos: pedido.totalCentavos, txid: pedido.referencia });
   const qr = await QRCode.toString(codigo, { type: 'svg', margin: 3, errorCorrectionLevel: 'M' });
   const mensagem = mensagemDoTicket(pedido);
+  const comBot = botLigado() && (await botAtivo(banco()));
+  const { TICKET: ticket } = comBot ? await tarefasDoPedido(banco(), pedido.id) : {};
   return (
     <ol className="passos">
       <li>
@@ -67,6 +104,7 @@ async function Pagar({ pedido }: { pedido: Pedido }) {
               <Copiar texto={codigo} aviso="Código Pix copiado">
                 Copiar código Pix
               </Copiar>
+              <p className="fraca">Depois de pagar, salve o comprovante do Pix no aplicativo do banco.</p>
             </div>
             <code className="codigo" style={{ gridColumn: '1 / -1' }} data-testid="pix">
               {codigo}
@@ -76,19 +114,33 @@ async function Pagar({ pedido }: { pedido: Pedido }) {
       </li>
       <li>
         <div className="c">
-          <h2>Abra um ticket no Discord</h2>
-          <p>Cole esta mensagem e mande junto o comprovante do banco.</p>
-          <code className="codigo" data-testid="mensagem">
-            {mensagem}
-          </code>
-          <div className="par">
-            <Copiar className="bt contorno" texto={mensagem} aviso="Mensagem copiada">
-              Copiar mensagem
-            </Copiar>
-            <a className="bt contorno" href={DISCORD} target="_blank" rel="noopener">
-              Abrir o Discord
-            </a>
-          </div>
+          <h2>Salve o comprovante do pedido</h2>
+          <p>Esta imagem mostra o que você comprou e o valor. A equipe precisa dela para entregar.</p>
+          <ComprovanteDoPedido pedido={pedido} />
+        </div>
+      </li>
+      <li>
+        <div className="c">
+          <h2>Mande os dois comprovantes no Discord</h2>
+          <p>
+            No seu ticket, mande <b>o comprovante do pedido</b>, que você salvou no passo 2, e <b>o comprovante do Pix</b>, do seu banco.
+          </p>
+          {comBot ? (
+            <>
+              <p>Ainda não tem um ticket? O bot cria um canal só seu com a equipe.</p>
+              <TicketDoPedido referencia={pedido.referencia} estado={estadoDoTicket(ticket)} link={ticket?.link ?? null} erro={textoDoErro('TICKET', ticket?.erro ?? null)} />
+              {ticket?.situacao !== 'FEITA' && (
+                <details>
+                  <summary className="lk">Prefiro abrir à mão</summary>
+                  <div className="pilha" style={{ marginTop: 14 }}>
+                    <TicketAMao mensagem={mensagem} />
+                  </div>
+                </details>
+              )}
+            </>
+          ) : (
+            <TicketAMao mensagem={mensagem} />
+          )}
         </div>
       </li>
       <li>
@@ -135,6 +187,7 @@ async function Andamento({ pedido }: { pedido: Pedido }) {
       <a className="bt contorno" href={DISCORD} target="_blank" rel="noopener">
         Abrir o Discord
       </a>
+      {pedido.situacao !== 'CANCELADO' && <ComprovanteDoPedido pedido={pedido} />}
     </div>
   );
 }

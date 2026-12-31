@@ -79,6 +79,51 @@ export const temporadaInicio = pgTable('temporada_inicio', {
   atualizadoEm: instante('atualizado_em').notNull(),
 });
 
+// Novidades e mods, escritos pela equipe no painel
+
+export const novidade = pgTable(
+  'novidade',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Parte final do endereço. Sai do título na criação e não muda depois, para não quebrar links. */
+    slug: text('slug').notNull().unique(),
+    data: date('data', { mode: 'string' }).notNull(),
+    titulo: text('titulo').notNull(),
+    resumo: text('resumo').notNull(),
+    /** Texto simples: linha em branco separa parágrafos, "- " faz lista e "## " faz subtítulo. */
+    texto: text('texto').notNull(),
+    linkTexto: text('link_texto'),
+    linkEndereco: text('link_endereco'),
+    publicada: boolean('publicada').notNull().default(false),
+    autorId: text('autor_id').references(() => user.id, { onDelete: 'set null' }),
+    criadoEm: criado(),
+    atualizadoEm: instante('atualizado_em').notNull().defaultNow(),
+  },
+  (t) => [
+    index('novidade_lista').on(t.publicada, t.data),
+    check('novidade_slug_valido', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
+    check('novidade_link_completo', sql`(${t.linkTexto} is null) = (${t.linkEndereco} is null)`),
+  ],
+);
+
+export const gruposDeMod = ['ADICIONADO', 'ATUALIZADO', 'REMOVIDO', 'EM_TESTE'] as const;
+export type GrupoDeMod = (typeof gruposDeMod)[number];
+export const grupoDeMod = pgEnum('grupo_de_mod', gruposDeMod);
+
+export const mod = pgTable(
+  'mod',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nome: text('nome').notNull(),
+    grupo: grupoDeMod('grupo').notNull(),
+    data: date('data', { mode: 'string' }),
+    autorId: text('autor_id').references(() => user.id, { onDelete: 'set null' }),
+    criadoEm: criado(),
+    atualizadoEm: instante('atualizado_em').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('mod_nome').on(sql`lower(${t.nome})`), check('mod_nome_preenchido', sql`length(trim(${t.nome})) > 0`)],
+);
+
 // Pedidos
 
 export const situacoes = ['AGUARDANDO', 'PAGO', 'ENTREGUE', 'CANCELADO'] as const;
@@ -152,3 +197,47 @@ export const pedidoEvento = pgTable(
     check('pedido_evento_cancelado_tem_motivo', sql`${t.para} <> 'CANCELADO' or (${t.motivo} is not null and length(trim(${t.motivo})) > 0)`),
   ],
 );
+
+// Conversa com o bot do Discord
+
+export const tiposDeTarefa = ['VIP', 'TICKET', 'PAGAMENTO', 'NOVIDADE'] as const;
+export type TipoDeTarefa = (typeof tiposDeTarefa)[number];
+export const tipoDeTarefa = pgEnum('tipo_de_tarefa', tiposDeTarefa);
+
+export const situacoesDaTarefa = ['PENDENTE', 'FEITA', 'FALHOU'] as const;
+export type SituacaoDaTarefa = (typeof situacoesDaTarefa)[number];
+export const situacaoDaTarefa = pgEnum('situacao_da_tarefa', situacoesDaTarefa);
+
+/**
+ * O que o site pede ao bot. Nasce na mesma transação da mudança que a causou, então nada se perde
+ * se o bot estiver desligado: ele busca a lista quando voltar.
+ */
+export const tarefaDoBot = pgTable(
+  'tarefa_do_bot',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tipo: tipoDeTarefa('tipo').notNull(),
+    pedidoId: uuid('pedido_id').references(() => pedido.id, { onDelete: 'cascade' }),
+    novidadeId: uuid('novidade_id').references(() => novidade.id, { onDelete: 'cascade' }),
+    situacao: situacaoDaTarefa('situacao').notNull().default('PENDENTE'),
+    tentativas: integer('tentativas').notNull().default(0),
+    tentarEm: instante('tentar_em').notNull().defaultNow(),
+    /** Link do canal ou da mensagem que o bot criou. */
+    link: text('link'),
+    /** Código curto do problema, traduzido na tela. */
+    erro: text('erro'),
+    criadoEm: criado(),
+    feitaEm: instante('feita_em'),
+  },
+  (t) => [
+    index('tarefa_fila').on(t.situacao, t.tentarEm),
+    index('tarefa_pedido').on(t.pedidoId),
+    // Um clique repetido não cria duas tarefas iguais na fila.
+    uniqueIndex('tarefa_pendente_do_pedido').on(t.pedidoId, t.tipo).where(sql`${t.situacao} = 'PENDENTE'`),
+    uniqueIndex('tarefa_da_novidade').on(t.novidadeId).where(sql`${t.situacao} <> 'FALHOU'`),
+    check('tarefa_tem_assunto', sql`(${t.tipo} = 'NOVIDADE') = (${t.novidadeId} is not null) and (${t.tipo} <> 'NOVIDADE') = (${t.pedidoId} is not null)`),
+  ],
+);
+
+/** Uma linha só, com a última vez que o bot falou com o site. */
+export const botVisto = pgTable('bot_visto', { id: integer('id').primaryKey(), em: instante('em').notNull() }, (t) => [check('bot_visto_uma_linha', sql`${t.id} = 1`)]);

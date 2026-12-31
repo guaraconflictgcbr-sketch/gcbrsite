@@ -201,7 +201,10 @@ describe('VIP pelos pedidos', () => {
     const aberto = await comprar(conta, vip(3), em(0));
     expect(await comandosDoBot(db, aberto)).toEqual([]);
     expect(await comandosDoBot(db, await comprarVip(conta, 3, 0))).toEqual([dar]);
-    expect(await comandosDoBot(db, await comprarVip(conta, 3, 5))).toEqual([dar]);
+    const renovado = await comprarVip(conta, 3, 5);
+    expect(await comandosDoBot(db, renovado)).toEqual([dar]);
+    // Com o bot já chamado, os comandos levam ao total do site, sem somar de novo.
+    expect(await comandosDoBot(db, renovado, em(5), true)).toEqual([tirar, `/vip dar membro:${conta.discordId} dias:55`]);
     const troca = await comprarVip(conta, 5, 10);
     expect(await comandosDoBot(db, troca)).toEqual([tirar, dar]);
     await mudar(troca.referencia, 'PAGO', 'CANCELADO', em(11), 'estorno');

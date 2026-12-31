@@ -1,14 +1,20 @@
 import Link from 'next/link';
 
-export function AbasDaEquipe({ aqui }: { aqui: 'pedidos' | 'temporadas' }) {
+const abas = [
+  ['pedidos', '/equipe', 'Pedidos'],
+  ['temporadas', '/equipe/temporadas', 'Temporadas'],
+  ['novidades', '/equipe/novidades', 'Novidades'],
+  ['mods', '/equipe/mods', 'Mods'],
+] as const;
+
+export function AbasDaEquipe({ aqui }: { aqui: (typeof abas)[number][0] }) {
   return (
     <nav className="filtros" aria-label="Painel da equipe" style={{ margin: 0 }}>
-      <Link href="/equipe" aria-current={aqui === 'pedidos' ? 'page' : undefined}>
-        Pedidos
-      </Link>
-      <Link href="/equipe/temporadas" aria-current={aqui === 'temporadas' ? 'page' : undefined}>
-        Temporadas
-      </Link>
+      {abas.map(([id, endereco, nome]) => (
+        <Link key={id} href={endereco} aria-current={aqui === id ? 'page' : undefined}>
+          {nome}
+        </Link>
+      ))}
     </nav>
   );
 }

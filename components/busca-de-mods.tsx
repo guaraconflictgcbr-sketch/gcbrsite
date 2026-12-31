@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { GrupoDeMods } from '@/content/mods';
 import { porExtenso } from '@/lib/datas';
+import type { GrupoDeMods } from '@/lib/mods';
 import { Copiar } from './copiar';
 
 const simples = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -37,7 +37,7 @@ export function BuscaDeMods({ grupos }: { grupos: GrupoDeMods[] }) {
               <h2 id={g.id}>{g.titulo}</h2>
               <ul>
                 {g.mods.map((m) => (
-                  <li key={m.nome}>
+                  <li key={m.id}>
                     <span>
                       {m.nome}
                       {m.data && <small>Em {porExtenso(m.data)}</small>}

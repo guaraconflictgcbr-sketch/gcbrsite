@@ -20,6 +20,8 @@
     "equipe": "node scripts/equipe.mjs"
   },
   "dependencies": {
+    "@fontsource/archivo": "5.3.1",
+    "@fontsource/archivo-narrow": "5.3.1",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",

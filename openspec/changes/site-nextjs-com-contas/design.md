@@ -19,9 +19,9 @@ Motivação em `proposal.md`. O que condiciona o desenho:
 
 **Non-Goals:**
 
-- Alterar o bot ou ler os arquivos dele.
+- Ler os arquivos do bot, ou deixar o bot acessar o banco do site.
 - Cadastro com e-mail e senha. O desenho deixa espaço para isso, mas nada é construído agora.
-- Edição de conteúdo pelo site. Textos, preços e mods continuam em arquivos do repositório.
+- Editar preços, histórias e textos fixos pelo site. Eles continuam em arquivos do repositório.
 - Rodar em mais de uma instância.
 
 ## Decisions
@@ -58,11 +58,13 @@ A entrega e o VIP já acontecem no Discord, então quem compra precisa ter conta
 
 *Alternativas:* Discord com e-mail e senha (avaliado e adiado pelo dono do projeto: exige serviço de e-mail, recuperação e regras para unir contas); fluxo próprio com o Discord (menos dependência, mas sessões e proteções por nossa conta e mais trabalho quando o segundo acesso vier).
 
-### 4. Catálogo e conteúdo em arquivos tipados
+### 4. Catálogo em arquivos tipados, novidades e mods no banco
 
-`content/` guarda temporadas, novidades, produtos, mods e histórias. O carrinho manda só código do produto e quantidade; nome e preço vêm do catálogo no servidor e são copiados para o pedido.
+`content/` guarda temporadas, produtos e histórias. O carrinho manda só código do produto e quantidade; nome e preço vêm do catálogo no servidor e são copiados para o pedido.
 
-*Alternativa:* conteúdo no banco com tela de edição. É outra entrega; os arquivos já podem ser editados pelo GitHub.
+Novidades e mods mudam toda semana, então ficam no banco e são editados no painel. O conteúdo que já existia entra por uma migração. O texto da novidade é simples (parágrafo, lista e subtítulo) e vira elementos da página, sem interpretar HTML. O endereço nasce do título e não muda depois, para não quebrar links já compartilhados.
+
+*Alternativas:* deixar tudo em arquivos (cada novidade exigiria publicar o site); editor visual (mais dependência e mais superfície para um texto curto).
 
 ### 5. Pedido como máquina de estados
 
@@ -84,11 +86,25 @@ Nível e vencimento saem de uma função pura sobre os pedidos de VIP pagos da c
 
 *Alternativa:* tabela de VIP com vencimento gravado. Exigiria desfazer renovações à mão e uma rotina de expiração.
 
-### 7. Site e bot separados nesta entrega
+### 7. O bot busca tarefas no site
 
-O painel mostra o comando do bot pronto para copiar. A equipe confirma no site e cola o comando no Discord. Gravar no arquivo do bot não funciona, porque ele mantém os dados em memória e sobrescreveria a mudança.
+```
+ jogador ou equipe ─▶ site ─▶ tarefa_do_bot ◀── GET a cada 5 s ── bot ─▶ Discord
+                                    ▲                              │
+                                    └──────── POST resultado ──────┘
+```
 
-A integração fica para outra mudança: o bot passaria a consultar o site e a conhecer os 5 níveis.
+O site grava a tarefa na mesma transação da mudança que a causou. O bot busca, executa e responde.
+
+- **Direção:** só o bot abre conexão. Ele não ganha porta aberta e o site não guarda o token do Discord. Os dois dividem um segredo; sem ele, o endereço responde 404.
+- **Dados da hora:** a tarefa guarda só o que fazer e para qual pedido. Vencimento, nível e mensagem são lidos quando o bot busca, então uma tarefa atrasada não aplica um estado velho.
+- **Repetição:** uma tarefa pode chegar duas vezes. O bot guarda as que já fez, e o VIP é uma data de vencimento, não "mais 30 dias".
+- **Falha:** nova tentativa em 2, 4, 8 minutos, até 1 hora de intervalo, com 8 no total. Quando insistir não adianta (pessoa fora do servidor, cargo não configurado), para na hora e a tela explica.
+- **Sem bot:** depois de 2 minutos sem notícia dele, as telas voltam a mostrar a mensagem e os comandos para copiar.
+- **Um cargo só:** o bot conhece um cargo de VIP. Os 5 níveis recebem o mesmo cargo, e o nível aparece no aviso para a equipe.
+- **VIP dado por comando:** os dias não somam com os do site. Fica o vencimento mais distante, e o site só tira o que ele mesmo deu.
+
+*Alternativas:* o site chamar a API do Discord direto (duas partes com o token e regras de ticket repetidas); o bot expor uma API (porta nova e pedidos perdidos quando ele reinicia); gravar nos arquivos do bot (ele mantém os dados em memória e sobrescreveria a mudança).
 
 ### 8. Direção visual
 
@@ -129,7 +145,8 @@ Também em 31/12/2026, o dono do projeto trocou a ordem das temporadas: Leste Eu
 
 - [Quem não tem Discord não consegue comprar] → Já é assim hoje, porque a entrega é por ticket. O resto do site continua aberto.
 - [Discord fora do ar impede novas entradas] → Quem já entrou continua com a sessão. O site avisa e oferece tentar de novo.
-- [Validade no site e no bot podem divergir] → O painel entrega o comando pronto, com os mesmos dias. O perfil do site vale como referência até haver integração.
+- [Validade no site e no bot podem divergir] → O bot recebe a data de vencimento do site. Uma tarefa que falha aparece no pedido, com o motivo e o comando para fazer à mão.
+- [Alguém descobre o segredo do bot] → Consegue ler os pedidos na fila e responder tarefas falsas, mas não muda pedido, VIP no site nem conta. Trocar o segredo nos dois lados encerra o acesso.
 - [Alguns bancos podem recusar ou não exibir o `txid` em Pix estático] → Testar com um pagamento real de valor baixo antes da troca. Se falhar, volta a `***` e a conferência usa valor e nome.
 - [Confirmação manual depende de alguém olhar] → A fila abre pelo pedido mais antigo e o jogador vê que o prazo depende da equipe.
 - [Compilar na VPS disputa memória com outros projetos] → Limite de memória na compilação e no serviço. Se não couber, a compilação falha sem afetar o site no ar.

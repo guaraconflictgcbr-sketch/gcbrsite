@@ -54,7 +54,11 @@ Antes de confirmar um pagamento, o painel SHALL mostrar o valor, a referência e
 - **THEN** vê os dados a conferir e só depois conclui a ação
 
 ### Requirement: Apoio para dar o cargo no Discord
-Em um pedido pago com VIP, o painel SHALL mostrar o comando do bot pronto para copiar, com a pessoa e os dias do VIP.
+Em um pedido pago com VIP, o painel SHALL mostrar o que o bot já fez. Enquanto o bot não tiver acertado o cargo e não estiver respondendo, ou se ele falhar, o painel SHALL mostrar o comando pronto para copiar, com a pessoa e os dias do VIP.
+
+#### Scenario: Bot acertou o cargo
+- **WHEN** o bot responde que o cargo está certo
+- **THEN** o painel mostra quando isso aconteceu e esconde o comando
 
 #### Scenario: Comando copiado
 - **WHEN** a equipe copia o comando de um pedido pago com VIP
@@ -81,3 +85,29 @@ O painel SHALL permitir que a equipe defina quantos dias faltam para cada tempor
 #### Scenario: Valor que não serve
 - **WHEN** o valor não é um número inteiro de 0 a 365, ou deixa uma temporada começar antes da anterior
 - **THEN** o painel explica o problema e nenhuma data muda
+
+### Requirement: Edição de novidades
+O painel SHALL permitir criar, alterar, esconder e apagar novidades, com título, data, resumo, texto e um botão opcional. O endereço de uma novidade MUST NOT mudar depois de criada.
+
+#### Scenario: Novidade publicada
+- **WHEN** a equipe salva uma novidade marcada para aparecer no site
+- **THEN** ela aparece na hora no início, na lista e na própria página, sem publicar o site de novo
+
+#### Scenario: Novidade escondida
+- **WHEN** a equipe desmarca "Mostrar no site" e salva
+- **THEN** a página dela responde 404 para visitantes e o texto continua guardado no painel
+
+#### Scenario: Campo que não serve
+- **WHEN** falta um campo obrigatório ou o botão aponta para um endereço que não é do site nem começa com `https://`
+- **THEN** nada é gravado, o painel diz o que corrigir e o texto digitado continua na tela
+
+#### Scenario: Texto com HTML
+- **WHEN** o texto contém HTML
+- **THEN** ele aparece como foi digitado, sem ser interpretado
+
+### Requirement: Edição de mods
+O painel SHALL permitir incluir vários mods de uma vez, mudar nome, grupo e data, e tirar da lista. Um mod MUST NOT aparecer duas vezes, mesmo com diferença de maiúsculas.
+
+#### Scenario: Mod que já está na lista
+- **WHEN** a equipe inclui em "Removidos" um mod que está em "Adicionados"
+- **THEN** ele sai de "Adicionados" e passa a "Removidos"

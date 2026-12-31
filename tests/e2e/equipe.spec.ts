@@ -1,11 +1,13 @@
 import { conferirPagamento, entrar, expect, fecharPedido, porNoCarrinho, sql, test, tornarEquipe } from './apoio';
 
+const PAINEL = ['/equipe', '/equipe/GC-7KQ4-M2XD', '/equipe/temporadas', '/equipe/novidades', '/equipe/novidades/nova', '/equipe/mods'];
+
 test.describe('acesso', () => {
   test('para visitante e jogador, o painel não existe', async ({ page }) => {
-    for (const caminho of ['/equipe', '/equipe/GC-7KQ4-M2XD', '/equipe/temporadas']) expect((await page.goto(caminho))?.status(), caminho).toBe(404);
+    for (const caminho of PAINEL) expect((await page.goto(caminho))?.status(), caminho).toBe(404);
     await entrar(page);
     await expect(page.getByRole('link', { name: 'Equipe' })).toHaveCount(0);
-    for (const caminho of ['/equipe', '/equipe/GC-7KQ4-M2XD', '/equipe/temporadas']) expect((await page.goto(caminho))?.status(), caminho).toBe(404);
+    for (const caminho of PAINEL) expect((await page.goto(caminho))?.status(), caminho).toBe(404);
   });
 
   test('quem sai da equipe com o painel aberto já não consegue mudar nada', async ({ page }) => {
@@ -45,7 +47,9 @@ test('da referência do ticket até a entrega', async ({ page, browser, context 
   await janela.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
   await expect(janela).toBeHidden();
 
-  await page.getByRole('button', { name: 'Copiar comando' }).click();
+  // O bot já foi chamado e pode ter dado o VIP. Tirar antes de dar evita que os 30 dias virem 60.
+  await expect(page.getByTestId('comando')).toHaveText([`/vip tirar membro:${conta.discordId}`, `/vip dar membro:${conta.discordId} dias:30`]);
+  await page.getByRole('button', { name: 'Copiar comando' }).last().click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`/vip dar membro:${conta.discordId} dias:30`);
   await expect(page.getByText('Guardião, 30 dias')).toBeVisible();
 

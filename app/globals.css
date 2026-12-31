@@ -245,6 +245,17 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 [aria-invalid='true'] { border-color: var(--erro-no-claro) !important; box-shadow: 0 0 0 1px var(--erro-no-claro); }
 .marcar { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; min-height: 44px; padding: 8px 0; }
 .av.marcar { padding: 12px 14px; color-scheme: light; }
+.dupla { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px 56px; align-items: start; }
+.previa { border-top: 1px solid var(--linha); padding-top: 16px; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .dupla { grid-template-columns: minmax(0, 1fr); } }
+.texto, .cabeca, .nots { overflow-wrap: anywhere; }
+.mudar summary .lk, .grupos li .lk { flex: none; }
+.opcional { border: 1px solid var(--linha); border-radius: 4px; padding: 14px 16px 18px; margin: 0; width: 100%; min-width: 0; display: grid; gap: 14px; }
+.opcional legend { padding: 0 6px; font-weight: 600; }
+summary { cursor: pointer; }
+.mudar summary { display: flex; align-items: center; min-height: 44px; justify-content: space-between; gap: 16px; padding: 12px 0; font-weight: 400; overflow-wrap: anywhere; }
+.mudar summary::-webkit-details-marker { display: none; }
+.mudar form { padding: 6px 0 24px; }
 .marcar input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--noite); flex: none; }
 
 /* Perfil e pedidos */
@@ -275,6 +286,8 @@ input:not([type='checkbox']), select, textarea { min-height: 48px; padding: 10px
 .passos > li::before { content: counter(passo); font-stretch: 62%; font-weight: 900; font-size: 46px; line-height: .8; color: var(--guara); }
 .passos h2 { font-size: 27px; }
 .passos .c { display: grid; gap: 14px; justify-items: start; }
+.comprovante { display: grid; gap: 14px; width: 100%; max-width: 420px; }
+.comprovante img { width: 100%; height: auto; border-radius: 4px; background: var(--terra); }
 .pix { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; width: 100%; background: var(--terra); padding: 18px; border-radius: 4px; }
 .pix .pilha { align-content: start; }
 .pix .qr { background: #fff; width: 200px; height: 200px; }

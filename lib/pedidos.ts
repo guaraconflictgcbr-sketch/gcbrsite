@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { MAXIMO_POR_ITEM, produto, type Produto } from '@/content/produtos';
+import { pedirAoBot } from '@/lib/fila-do-bot';
 import type { Conta } from '@/lib/conta';
 import type { Banco } from '@/lib/db';
 import { pedido, pedidoEvento, pedidoItem, user, type Situacao } from '@/lib/db/esquema';
@@ -181,14 +182,16 @@ export const vipDaConta = async (db: Banco, usuarioId: string, agora = new Date(
  * Comandos do bot que deixam o Discord igual ao site depois de confirmar ou cancelar um VIP.
  * No bot, `/vip dar` soma os dias de quem já é VIP. Por isso a troca de nível tira antes de dar.
  */
-export async function comandosDoBot(db: Banco, p: Pedido, agora = new Date()): Promise<string[]> {
+export async function comandosDoBot(db: Banco, p: Pedido, agora = new Date(), jaPedido = false): Promise<string[]> {
   const nivel = p.itens.find((i) => i.vipNivel)?.vipNivel;
   if (!nivel || !p.pagoEm) return [];
   const tirar = `/vip tirar membro:${p.discordId}`;
   const dar = (dias: number) => `/vip dar membro:${p.discordId} dias:${dias}`;
-  if (p.situacao === 'CANCELADO') {
+  // Se o bot já foi chamado, ele pode ter dado o VIP. Recomeçar do que o site calcula evita somar os dias duas vezes.
+  if (p.situacao === 'CANCELADO' || jaPedido) {
     const resta = await vipDaConta(db, p.usuarioId, agora);
-    return resta?.ativo ? [tirar, dar(Math.max(1, resta.faltam))] : [tirar];
+    if (resta?.ativo) return [tirar, dar(Math.max(1, resta.faltam))];
+    return p.situacao === 'CANCELADO' ? [tirar] : [];
   }
   const pago = p.pagoEm;
   const antes = calcularVip((await comprasDeVip(db, p.usuarioId)).filter((c) => c.pedidoId !== p.id && c.pagoEm < pago), pago);
@@ -213,7 +216,7 @@ export type ResultadoDaMudanca = { ok: true } | { ok: false; erro: 'inexistente'
 export async function mudarSituacao(
   db: Banco,
   autor: { id: string; nick: string },
-  mudanca: { referencia: string; de: Situacao; para: Situacao; motivo?: string },
+  mudanca: { referencia: string; de: Situacao; para: Situacao; motivo?: string; /** Pede ao bot que acerte o cargo e avise o jogador. */ comBot?: boolean },
   agora = new Date(),
 ): Promise<ResultadoDaMudanca> {
   const { de, para } = mudanca;
@@ -244,6 +247,11 @@ export async function mudarSituacao(
       motivo: para === 'CANCELADO' ? motivo : null,
       criadoEm: agora,
     });
+    if (mudanca.comBot && (para === 'PAGO' || de === 'PAGO')) {
+      const temVip = await tx.$count(pedidoItem, and(eq(pedidoItem.pedidoId, mudou.id), isNotNull(pedidoItem.vipNivel)));
+      if (temVip && para !== 'ENTREGUE') await pedirAoBot(tx, 'VIP', mudou.id, agora);
+      if (para === 'PAGO') await pedirAoBot(tx, 'PAGAMENTO', mudou.id, agora);
+    }
     return { ok: true };
   });
 }

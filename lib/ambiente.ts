@@ -11,6 +11,8 @@ const esquema = z.object({
   PIX_CHAVE: obrigatorio.max(77),
   PIX_NOME: obrigatorio,
   PIX_CIDADE: obrigatorio,
+  /** Opcional. Sem ele, o site funciona sem o bot e mostra o jeito manual. */
+  BOT_SEGREDO: z.preprocess((v) => v || undefined, z.string().min(32).optional()),
 });
 
 export type Ambiente = z.infer<typeof esquema>;
@@ -24,6 +26,7 @@ const ajuda: Record<keyof Ambiente, string> = {
   PIX_CHAVE: 'a chave Pix que recebe os pagamentos',
   PIX_NOME: 'o nome de quem recebe o Pix',
   PIX_CIDADE: 'a cidade de quem recebe o Pix',
+  BOT_SEGREDO: 'pelo menos 32 caracteres, iguais aos do bot, ou deixe vazio para não usar o bot',
 };
 
 /** Confere as variáveis. A mensagem cita só os nomes, nunca os valores. */
@@ -41,3 +44,5 @@ export function ambiente(): Ambiente {
   guardado ??= lerAmbiente(process.env);
   return guardado;
 }
+
+export const botLigado = (): boolean => !!ambiente().BOT_SEGREDO;

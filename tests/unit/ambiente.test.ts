@@ -22,6 +22,12 @@ describe('variáveis de ambiente', () => {
     expect(() => lerAmbiente({ ...completo, [nome]: undefined })).toThrow(new RegExp(`${nome}: falta preencher`));
   });
 
+  it('o segredo do bot é opcional, mas não pode ser curto', () => {
+    for (const vazio of [undefined, '']) expect(lerAmbiente({ ...completo, BOT_SEGREDO: vazio }).BOT_SEGREDO).toBeUndefined();
+    expect(lerAmbiente({ ...completo, BOT_SEGREDO: 'y'.repeat(32) }).BOT_SEGREDO).toBe('y'.repeat(32));
+    expect(() => lerAmbiente({ ...completo, BOT_SEGREDO: 'curto' })).toThrow(/BOT_SEGREDO/);
+  });
+
   it('não mostra valores na mensagem', () => {
     try {
       lerAmbiente({ ...completo, BETTER_AUTH_SECRET: 'curta-demais' });
@@ -35,7 +41,7 @@ describe('variáveis de ambiente', () => {
   it('o .env.example tem todas as variáveis e nenhum segredo', () => {
     const linhas = readFileSync('.env.example', 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
     const exemplo = Object.fromEntries(linhas.map((l) => l.split('=', 2) as [string, string]));
-    expect(Object.keys(exemplo).sort()).toEqual(Object.keys(completo).sort());
-    for (const nome of ['BETTER_AUTH_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'PIX_CHAVE']) expect(exemplo[nome]).toBe('');
+    expect(Object.keys(exemplo).sort()).toEqual([...Object.keys(completo), 'BOT_SEGREDO'].sort());
+    for (const nome of ['BETTER_AUTH_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'PIX_CHAVE', 'BOT_SEGREDO']) expect(exemplo[nome]).toBe('');
   });
 });

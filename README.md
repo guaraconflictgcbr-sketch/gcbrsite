@@ -46,13 +46,18 @@ npm run equipe -- lista
 
 O passo a passo do atendimento está em [docs/equipe.md](docs/equipe.md).
 
+## Bot do Discord
+
+O bot pode abrir tickets, dar o cargo de VIP e publicar novidades a pedido do site. É opcional: veja [docs/bot.md](docs/bot.md).
+
 ## Onde mudar cada coisa
 
 | O quê | Onde |
 |---|---|
 | Quantos dias faltam para a próxima temporada | No site, em Equipe, Temporadas |
 | Nome, texto e imagem das temporadas | `content/temporadas.ts` |
-| Novidades, mods e histórias | `content/novidades.ts`, `content/mods.ts`, `content/historias.ts` |
+| Novidades e mods | No site, em Equipe, Novidades e Equipe, Mods |
+| Histórias | `content/historias.ts` |
 | Preços, VIPs e itens | `content/produtos.ts` |
 | Links do Discord e do WhatsApp | `content/contatos.ts` |
 

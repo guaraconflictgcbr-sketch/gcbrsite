@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AcoesDoPedido } from '@/components/acoes-do-pedido';
-import { Copiar } from '@/components/copiar';
+import { NoDiscord } from '@/components/no-discord';
 import { comHora, contarDias, porExtenso } from '@/lib/datas';
 import { vipDoNivel } from '@/content/produtos';
+import { botLigado } from '@/lib/ambiente';
+import { botAtivo, tarefasDoPedido } from '@/lib/bot';
 import { banco } from '@/lib/db';
 import { reais } from '@/lib/dinheiro';
 import { nomeDaSituacao } from '@/lib/exibicao';
@@ -20,7 +22,10 @@ export default async function PedidoDaEquipe({ params }: { params: Promise<{ ref
   const { ref } = await params;
   const db = banco();
   const pedido = (await buscarPedido(db, decodeURIComponent(ref))) ?? notFound();
-  const [eventos, comandos, vip] = await Promise.all([eventosDoPedido(db, pedido.id), comandosDoBot(db, pedido), vipDaConta(db, pedido.usuarioId)]);
+  const [eventos, vip, tarefas, ativo] = await Promise.all([eventosDoPedido(db, pedido.id), vipDaConta(db, pedido.usuarioId), tarefasDoPedido(db, pedido.id), botAtivo(db)]);
+  // Se o pedido foi cancelado com o bot desligado, o que ele fez antes já não vale.
+  if (pedido.canceladoEm && tarefas.VIP && tarefas.VIP.criadoEm < pedido.canceladoEm) delete tarefas.VIP;
+  const comandos = await comandosDoBot(db, pedido, new Date(), !!tarefas.VIP);
   const codigo = mostrarReferencia(pedido.referencia);
   return (
     <section className="faixa">
@@ -72,28 +77,7 @@ export default async function PedidoDaEquipe({ params }: { params: Promise<{ ref
               </dl>
             </div>
             <AcoesDoPedido referencia={pedido.referencia} codigo={codigo} situacao={pedido.situacao} valor={reais(pedido.totalCentavos)} nomeReal={pedido.nomeReal} />
-            {comandos.length > 0 && (
-              <div className="pilha">
-                <h2>No Discord</h2>
-                <p>
-                  {pedido.situacao === 'CANCELADO'
-                    ? 'O VIP deste pedido saiu do site. Para o cargo no Discord ficar igual:'
-                    : comandos.length > 1
-                      ? 'A pessoa trocou de nível. Tire o VIP antigo antes, porque o bot soma os dias de quem já é VIP:'
-                      : 'Cole este comando para o bot dar o cargo de VIP:'}
-                </p>
-                {comandos.map((c) => (
-                  <div key={c} className="pilha" style={{ width: '100%', gap: 8 }}>
-                    <code className="codigo" data-testid="comando">
-                      {c}
-                    </code>
-                    <Copiar className="bt contorno" texto={c} aviso="Comando copiado">
-                      Copiar comando
-                    </Copiar>
-                  </div>
-                ))}
-              </div>
-            )}
+            <NoDiscord referencia={pedido.referencia} situacao={pedido.situacao} comandos={comandos} ligado={botLigado()} ativo={ativo} tarefas={tarefas} />
             <div>
               <h2 style={{ marginBottom: 14 }}>Histórico</h2>
               <ol className="eventos">

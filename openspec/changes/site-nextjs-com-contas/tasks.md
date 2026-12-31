@@ -56,6 +56,17 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 - [x] 8.4 Escrever em `docs/equipe.md` o passo a passo do atendimento junto com o ticket; verificar que as telas citadas existem
 - [x] 8.5 Permitir que a equipe defina os dias até as próximas temporadas; verificar com testes a contagem, a virada, os valores recusados e a ordem entre temporadas, e com Playwright a mudança aparecendo no início
 
+- [x] 8.6 Editar novidades e mods no painel, com o conteúdo atual levado por migração; verificar com testes campos inválidos, endereço repetido e texto com HTML, e com Playwright criar, esconder e apagar
+- [x] 8.7 Gerar o comprovante do pedido e pedir o envio dele nas orientações de compra; verificar com Playwright os itens e o total, o arquivo baixado, a cópia da imagem, o acesso só de quem comprou e nicks com emoji
+
+## 8B. Ligação com o bot do Discord
+
+- [x] 8B.1 Criar a fila de tarefas e o endereço do bot protegido por segredo; verificar com testes a ordem, a repetição, as novas tentativas, a troca de tarefa ao cancelar e a recusa sem segredo
+- [x] 8B.2 Mostrar no pedido do jogador o botão do ticket e, no painel, o que o bot fez; verificar com Playwright o caminho feliz, a falha com explicação e o jeito manual com o bot parado
+- [x] 8B.3 Criar o módulo do bot em uma cópia local; verificar com Discord simulado ticket, cargo, renovação, cancelamento e resposta perdida, e com o site real que os dois se entendem
+- [ ] 8B.4 **(dono)** Aprovar a instalação do módulo no bot que está rodando; verificar que os comandos e tickets de hoje continuam funcionando
+- [ ] 8B.5 Ligar o bot ao site no endereço provisório; verificar com uma conta de teste o ticket, o cargo e uma novidade no Discord real
+
 ## 9. Publicação no endereço provisório
 
 - [ ] 9.1 **(dono)** Cadastrar os endereços de retorno na aplicação do Discord e colocar o segredo dela no arquivo do servidor; verificar que a tela de autorização do Discord abre com o nome certo e só pede a identidade
@@ -77,5 +88,5 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 ## Workflow follow-up
 
 - Arquivar esta mudança depois da troca concluída.
-- Propor em outra mudança a integração com o bot, para dar o cargo do VIP sozinho.
+- Decidir se cada nível de VIP terá um cargo próprio no Discord.
 - Propor em outra mudança o cadastro com e-mail e senha, se ainda fizer falta.

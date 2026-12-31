@@ -5,14 +5,17 @@ import { FaixaDeTemporada } from '@/components/faixas-de-temporada';
 import { ListaDeNovidades } from '@/components/lista-de-novidades';
 import { DISCORD } from '@/content/contatos';
 import { historias } from '@/content/historias';
-import { gruposDeMods } from '@/content/mods';
-import { novidades } from '@/content/novidades';
+import { modsDoSite, novidadesDoSite } from '@/lib/conteudo-do-site';
 import { faltam, porExtenso } from '@/lib/datas';
 import { temporadaEmDestaque } from '@/lib/temporada';
 import { temporadasDoSite } from '@/lib/temporadas-do-site';
 
+const MODS_POR_GRUPO = 6;
+
 export default async function Inicio() {
-  const { temporada, situacao, proximas } = temporadaEmDestaque(new Date(), await temporadasDoSite());
+  const [temporadas, novidades, mods] = await Promise.all([temporadasDoSite(), novidadesDoSite(3), modsDoSite()]);
+  const { temporada, situacao, proximas } = temporadaEmDestaque(new Date(), temporadas);
+  const gruposComMods = mods?.filter((g) => g.mods.length) ?? [];
   const proxima = proximas[0];
   const [petrikov, barkov] = historias;
   const quando = { atual: '', futura: `, começa em ${porExtenso(temporada.inicio)}`, encerrada: `, terminou em ${porExtenso(temporada.fim)}` }[situacao.estado];
@@ -67,6 +70,7 @@ export default async function Inicio() {
         </section>
       )}
 
+      {!!novidades?.length && (
       <section className="faixa">
         <div className="in lado">
           <div className="pilha">
@@ -75,22 +79,22 @@ export default async function Inicio() {
               Ver todas
             </Link>
           </div>
-          <ListaDeNovidades novidades={novidades.slice(0, 3)} />
+          <ListaDeNovidades novidades={novidades} />
         </div>
       </section>
+      )}
 
+      {gruposComMods.length > 0 && (
       <section className="faixa terra">
         <div className="in">
           <h2>O que mudou nos mods</h2>
           <div className="grupos">
-            {gruposDeMods
-              .filter((g) => g.mods.length)
-              .map((g) => (
+            {gruposComMods.map((g) => (
                 <div key={g.id}>
                   <h3>{g.titulo}</h3>
                   <ul>
-                    {g.mods.map((m) => (
-                      <li key={m.nome}>{m.nome}</li>
+                    {g.mods.slice(0, MODS_POR_GRUPO).map((m) => (
+                      <li key={m.id}>{m.nome}</li>
                     ))}
                   </ul>
                 </div>
@@ -101,6 +105,7 @@ export default async function Inicio() {
           </Link>
         </div>
       </section>
+      )}
 
       {petrikov?.citacao && (
         <section className="faixa claro">

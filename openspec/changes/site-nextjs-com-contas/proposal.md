@@ -12,11 +12,13 @@ O site inteiro é um único `index.html` de quase 3 mil linhas: difícil de mant
 - Pedidos salvos no banco, com referência única, preço calculado no servidor e histórico no perfil. Fechar pedido passa a exigir login; navegar e montar o carrinho, não.
 - Painel da equipe para encontrar pedidos, confirmar o pagamento, marcar como entregue e cancelar, com registro de quem fez o quê.
 - VIP com nível e validade de 30 dias, ativado quando a equipe confirma o pagamento e visível no perfil.
-- O atendimento continua no ticket do Discord: o jogador leva a referência do pedido e o comprovante.
-- **BREAKING** Saem a guia em PNG (a referência do pedido cumpre o papel dela), os 8 temas de cor, o som ao passar o mouse e as imagens provisórias das histórias.
+- O atendimento continua no ticket do Discord: o jogador leva a referência, o comprovante do pedido, gerado pelo site com os itens e o valor, e o comprovante do Pix.
+- Novidades e mods editados no painel, sem mexer no código.
+- Site ligado ao bot do Discord: o bot abre o ticket do pedido, dá e tira o cargo de VIP, avisa que o Pix entrou e publica novidades. Sem o bot, vale o jeito manual.
+- **BREAKING** A guia em PNG dá lugar ao comprovante do pedido, gerado no servidor a partir do pedido salvo. Saem os 8 temas de cor, o som ao passar o mouse e as imagens provisórias das histórias.
 - **BREAKING** Atualizar o site deixa de ser só `git pull`: passa a existir um script de publicação com compilação e volta à versão anterior.
 
-Fica de fora: cadastro com e-mail e senha (pode vir depois), pagamento automático, integração automática com o bot do Discord, tela para editar notícias e mods, e envio de comprovante pelo site.
+Fica de fora: cadastro com e-mail e senha (pode vir depois), pagamento automático e envio do comprovante do Pix pelo site.
 
 ## Capabilities
 
@@ -27,6 +29,7 @@ Fica de fora: cadastro com e-mail e senha (pode vir depois), pagamento automáti
 - `pedidos`: catálogo, carrinho, fechamento do pedido, código Pix e acompanhamento pelo jogador.
 - `painel-equipe`: acesso restrito da equipe, busca de pedidos, mudança de situação e histórico de ações.
 - `vip`: ativação, renovação, troca de nível e vencimento do VIP.
+- `bot-discord`: o que o site pede ao bot, como os dois conversam e o que acontece quando um deles falha.
 
 ### Modified Capabilities
 
@@ -35,7 +38,7 @@ Nenhuma. O projeto ainda não tem specs.
 ## Impact
 
 - **Código:** o `index.html` é substituído pela aplicação. Textos, produtos, preços, mods e o gerador de Pix são reaproveitados.
-- **VPS:** novo banco e novo usuário no Postgres que já existe, um serviço novo e a troca do bloco do Guará no Caddy. Os outros projetos e o bot não mudam.
+- **VPS:** novo banco e novo usuário no Postgres que já existe, um serviço novo e a troca do bloco do Guará no Caddy. Os outros projetos não mudam. O bot ganha um módulo que conversa com o site, instalado só com a aprovação do dono do projeto.
 - **Dependências externas:** uma aplicação no portal do Discord, configurada pelo dono do projeto. Pode ser a mesma do bot.
 - **GitHub Pages:** hoje ainda publica uma cópia do site antigo e precisa ser desligado pela conta dona do repositório.
 - **Dados pessoais:** o site passa a guardar nome real, nicks e o identificador do Discord, o que pede página de privacidade e backup do banco.
