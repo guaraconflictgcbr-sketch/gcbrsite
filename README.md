@@ -30,7 +30,7 @@ O site abre em http://localhost:3004.
    - `http://localhost:3004/api/auth/callback/discord`
    - `https://ENDERECO-PROVISORIO/api/auth/callback/discord`
    - `https://guaraconflict.com.br/api/auth/callback/discord`
-3. Copie o **Client ID** para `DISCORD_CLIENT_ID` e o **Client Secret** para `DISCORD_CLIENT_SECRET`, no arquivo de variáveis de cada lugar. O segredo nunca entra no repositório.
+3. Copie o **Client ID** para `DISCORD_CLIENT_ID` e o **Client Secret** para `DISCORD_CLIENT_SECRET`, no arquivo de variáveis de cada lugar. No servidor, use `guara-configurar discord` (veja [docs/publicar.md](docs/publicar.md)). O segredo nunca entra no repositório.
 
 `SITE_URL` precisa ser igual ao começo do endereço cadastrado. O site pede só a identidade da pessoa (`identify`).
 
@@ -53,6 +53,16 @@ O passo a passo do atendimento está em [docs/equipe.md](docs/equipe.md).
 ## Bot do Discord
 
 O bot pode abrir tickets, dar o cargo de VIP e publicar novidades a pedido do site. É opcional: veja [docs/bot.md](docs/bot.md).
+
+## Publicar
+
+Um comando compila no servidor, copia o banco, troca a versão e volta sozinho se ela não subir:
+
+```bash
+scripts/publicar.sh
+```
+
+Voltar atrás, trocar as chaves do Discord e recuperar o banco estão em [docs/publicar.md](docs/publicar.md).
 
 ## Onde mudar cada coisa
 

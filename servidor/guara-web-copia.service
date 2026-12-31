@@ -1,0 +1,8 @@
+[Unit]
+Description=Copia diaria do banco do site do Guara Conflict
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/guara-web/servidor/copiar.sh
+Nice=15
