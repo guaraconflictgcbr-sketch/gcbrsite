@@ -17,6 +17,7 @@ export async function abrirTicket(_: RespostaDoTicket, dados: FormData): Promise
   const r = await pedirTicket(banco(), pedido.id);
   revalidatePath('/pedidos', 'layout');
   if (r === 'limite') return { erro: 'Este pedido já abriu muitos tickets. Fale com a equipe no Discord.' };
+  if (r === 'semDiscord') return { erro: 'Conecte o Discord à sua conta para o bot abrir o ticket.' };
   if (r === 'situacao') return { erro: 'Este pedido já foi encerrado.' };
   return null;
 }

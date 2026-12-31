@@ -1,5 +1,5 @@
 import jsQR from 'jsqr';
-import { entrar, expect, fecharPedido, novaPessoa, porNoCarrinho, simularDiscord, sql, test, vipPagoHa } from './apoio';
+import { entrar, expect, fecharPedido, ID_DO_JOGO, novaPessoa, porNoCarrinho, simularDiscord, sql, test, vipPagoHa } from './apoio';
 
 test('o carrinho fica guardado, um VIP substitui o outro e a compra segue depois de entrar', async ({ page, isMobile }) => {
   await page.goto('/loja');
@@ -25,7 +25,7 @@ test('o carrinho fica guardado, um VIP substitui o outro e a compra segue depois
 
   const pessoa = novaPessoa('compra');
   await simularDiscord(page, pessoa);
-  await gaveta.getByRole('link', { name: 'Entrar com Discord e fechar pedido' }).click();
+  await gaveta.getByRole('link', { name: 'Entrar e fechar pedido' }).click();
   await page.getByRole('button', { name: 'Entrar com Discord' }).click();
   await page.getByRole('link', { name: 'Autorizar' }).click();
   await expect(page).toHaveURL(/\/fechar$/);
@@ -36,9 +36,18 @@ test('o carrinho fica guardado, um VIP substitui o outro e a compra segue depois
   await expect(page.getByText('Escreva o seu nome real')).toBeVisible();
   await expect(page.getByLabel('Nome real')).toBeFocused();
   await page.getByLabel('Nome real').fill('Maria da Silva');
+  // O passo a passo já vem aberto para quem ainda não tem ID salvo, e cada engano tem a sua explicação.
+  await expect(page.getByText('Escolha o botão com o seu nome')).toBeVisible();
+  await expect(page.getByText('Coloque o seu ID do Arma Reforger.')).toBeVisible();
+  await page.getByLabel('ID do Arma Reforger').fill('76561198000000000');
+  await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
+  await expect(page.getByText('Esse é o ID da Steam.')).toBeVisible();
+  await expect(page.getByLabel('ID do Arma Reforger')).toBeFocused();
+  await expect(page.getByLabel('Nome real')).toHaveValue('Maria da Silva');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO.toUpperCase());
   await page.getByRole('button', { name: 'Fechar pedido de R$ 105,00' }).dblclick();
   await page.waitForURL(/\/pedidos\/GC-/);
-  expect(await sql(`select total_centavos from pedido where discord_id = $1`, [pessoa.discordId])).toEqual([{ total_centavos: 10500 }]);
+  expect(await sql(`select total_centavos, id_jogo from pedido where discord_id = $1`, [pessoa.discordId])).toEqual([{ total_centavos: 10500, id_jogo: ID_DO_JOGO }]);
   await expect(page.getByRole('button', { name: 'Carrinho', exact: true })).toBeVisible();
 });
 
@@ -67,7 +76,7 @@ test('o QR code leva o mesmo código, e a mensagem do ticket não tem o nome rea
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(codigo);
   await page.getByRole('button', { name: 'Copiar mensagem' }).click();
   const mensagem = await page.evaluate(() => navigator.clipboard.readText());
-  for (const parte of [referencia, '3x Patch GRS', 'R$ 45,00', conta.nick, '[GC] Falcão']) expect(mensagem).toContain(parte);
+  for (const parte of [referencia, '3x Patch GRS', 'R$ 45,00', conta.nick, '[GC] Falcão', ID_DO_JOGO]) expect(mensagem).toContain(parte);
   expect(mensagem).not.toContain('Secreto');
 
   await page.goto('/perfil');
@@ -94,6 +103,7 @@ test('item que saiu da loja é apontado e só fecha depois de removido', async (
   await page.goto('/fechar');
   await page.getByLabel('Nome real').fill('Maria');
   await page.getByLabel('Nick no jogo').fill('Maria');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO);
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await expect(page.getByText('Um item do carrinho saiu da loja.')).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Remover Item que saiu da loja' }).click();
@@ -112,6 +122,7 @@ test('com 5 pedidos em aberto, recusa o sexto e mostra os abertos', async ({ pag
   await page.goto('/fechar');
   await page.getByLabel('Nome real').fill('Maria');
   await page.getByLabel('Nick no jogo').fill('Maria');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO);
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await expect(page.getByText('Você já tem 5 pedidos esperando pagamento.')).toBeVisible();
   await page.getByRole('link', { name: 'Ver os pedidos em aberto' }).click();
@@ -148,6 +159,7 @@ test('trocar de nível avisa quantos dias se perdem e pede confirmação', async
   await expect(page.getByText('Você tem o Guardião por mais 22 dias.')).toBeVisible();
   await page.getByLabel('Nome real').fill('Maria');
   await page.getByLabel('Nick no jogo').fill('Maria');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO);
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await expect(page.getByText('Marque a caixa acima para confirmar a troca de nível.')).toBeVisible();
   await page.getByRole('checkbox').check();

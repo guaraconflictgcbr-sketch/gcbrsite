@@ -1,4 +1,4 @@
-import { entrar, expect, novaPessoa, simularDiscord, sql, test } from './apoio';
+import { entrar, expect, ID_DO_JOGO, novaPessoa, simularDiscord, sql, test } from './apoio';
 
 test('entra pelo Discord, pede só a identidade e volta para onde estava', async ({ page }) => {
   const pessoa = novaPessoa('falcao');
@@ -33,15 +33,23 @@ test('endereço de volta de outro site leva ao perfil', async ({ page }) => {
   await expect(page).toHaveURL('http://127.0.0.1:3104/perfil');
 });
 
-test('o nick no jogo salvo no perfil já vem no próximo pedido', async ({ page }) => {
+test('o nick e o ID salvos no perfil já vêm no próximo pedido', async ({ page }) => {
   await entrar(page);
   await page.getByLabel('Nick no jogo').fill('Lobo Solitário');
-  await page.getByRole('button', { name: 'Salvar nick' }).click();
-  await expect(page.getByText('Nick salvo.')).toBeVisible();
+  await page.getByLabel('ID do Arma Reforger').fill('123');
+  await page.getByRole('button', { name: 'Salvar dados do jogo' }).click();
+  await expect(page.getByText('O ID tem 4 traços.')).toBeVisible();
+  await expect(page.getByLabel('Nick no jogo')).toHaveValue('Lobo Solitário');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO.toUpperCase());
+  await page.getByRole('button', { name: 'Salvar dados do jogo' }).click();
+  await expect(page.getByText('Dados salvos.')).toBeVisible();
+  await expect(page.getByLabel('ID do Arma Reforger')).toHaveValue(ID_DO_JOGO);
   await page.goto('/loja');
   await page.getByRole('button', { name: 'Adicionar Patch RHS' }).click();
   await page.goto('/fechar');
   await expect(page.getByLabel('Nick no jogo')).toHaveValue('Lobo Solitário');
+  await expect(page.getByLabel('ID do Arma Reforger')).toHaveValue(ID_DO_JOGO);
+  await expect(page.getByText('Escolha o botão com o seu nome')).toBeHidden();
 });
 
 test('sair encerra a sessão, até para quem copiou o cookie', async ({ page, context }) => {
@@ -56,7 +64,7 @@ test('sair encerra a sessão, até para quem copiou o cookie', async ({ page, co
 
 test('rotas da biblioteca que o site não usa não existem', async ({ page }) => {
   const conta = await entrar(page);
-  for (const rota of ['update-user', 'change-email', 'delete-user', 'list-sessions', 'sign-out', 'sign-up/email']) {
+  for (const rota of ['update-user', 'change-email', 'delete-user', 'list-sessions', 'sign-out', 'send-verification-email', 'verify-email', 'change-password', 'set-password', 'unlink-account', 'revoke-sessions', 'reset-password/abc']) {
     const r = await page.request.post(`/api/auth/${rota}`, { data: { name: 'Impostor', equipe: true }, headers: { origin: 'http://127.0.0.1:3104' } });
     expect(r.status(), rota).toBe(404);
   }

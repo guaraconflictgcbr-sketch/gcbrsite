@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buscarConta, salvarNickJogo, type Conta } from '@/lib/conta';
+import { buscarConta, salvarDadosDoJogo, type Conta } from '@/lib/conta';
 import { DIA_MS } from '@/lib/datas';
 import type { Banco } from '@/lib/db';
 import { pedido, pedidoEvento, pedidoItem, type Situacao } from '@/lib/db/esquema';
 import { buscarPedido, comandosDoBot, contarPorSituacao, criarPedido, eventosDoPedido, listarPedidos, mudarSituacao, pedidosDaConta, vipDaConta } from '@/lib/pedidos';
-import { bancoDeTeste, novaConta } from '../apoio/banco';
+import { bancoDeTeste, ID_DO_JOGO, novaConta } from '../apoio/banco';
 
 let db: Banco;
 let equipe: Conta;
@@ -22,6 +22,7 @@ const dados = (itens: { id: string; quantidade: number; preco?: number }[], rest
   itens,
   nomeReal: 'Maria da Silva',
   nickJogo: '[GC] Falcão',
+  idJogo: ID_DO_JOGO,
   aceitaTroca: false,
   ...resto,
 });
@@ -55,6 +56,30 @@ describe('criar pedido', () => {
     const outra = await novaConta(db, { nickJogo: 'Antigo' });
     await comprar(outra, vip(1));
     expect((await buscarConta(db, outra.id))!.nickJogo).toBe('Antigo');
+  });
+
+  it('guarda o ID do jogo no pedido e na conta, onde vale sempre o último', async () => {
+    const conta = await novaConta(db, { idJogo: ID_DO_JOGO });
+    const outro = ID_DO_JOGO.replace('0f', '1f');
+    expect(await comprar(conta, vip(1, { idJogo: ` ${outro.toUpperCase()} ` }))).toMatchObject({ idJogo: outro });
+    expect((await buscarConta(db, conta.id))!.idJogo).toBe(outro);
+  });
+
+  it.each([undefined, '', '76561198000000000', 'abc'])('sem um ID do jogo válido (%j), não fecha', async (idJogo) => {
+    expect(await criarPedido(db, await novaConta(db), vip(1, { idJogo }))).toEqual({ ok: false, erro: { tipo: 'campos', campos: { idJogo: expect.any(String) } } });
+  });
+
+  it('quem não ligou o Discord escreve o nick; de quem ligou, o que vier do navegador não conta', async () => {
+    const semDiscord = await novaConta(db, { discordId: null });
+    expect(await criarPedido(db, semDiscord, vip(1))).toEqual({ ok: false, erro: { tipo: 'campos', campos: { discordNick: expect.any(String) } } });
+    expect(await criarPedido(db, semDiscord, vip(1, { nomeReal: '', discordNick: ' @ ' }))).toMatchObject({ erro: { campos: { nomeReal: expect.any(String), discordNick: expect.any(String) } } });
+    const p = await comprar(semDiscord, vip(1, { discordNick: ' @lobo.gc ' }));
+    expect(p).toMatchObject({ discordId: null, discordNick: 'lobo.gc' });
+    await mudar(p.referencia, 'AGUARDANDO', 'PAGO');
+    expect(await comandosDoBot(db, (await buscarPedido(db, p.referencia))!, inicio)).toEqual(['/vip dar dias:30']);
+    for (const discordNick of ['lobo\u200b', 'a\nb', 'x'.repeat(33)]) expect((await criarPedido(db, semDiscord, vip(1, { discordNick }))).ok).toBe(false);
+    const comDiscord = await novaConta(db);
+    expect(await comprar(comDiscord, vip(1, { discordNick: 'impostor', discordId: '1' }))).toMatchObject({ discordId: comDiscord.discordId, discordNick: comDiscord.nick });
   });
 
   it('diz qual campo falta', async () => {
@@ -115,8 +140,8 @@ describe('ler pedido', () => {
 
   it('acha por referência, com ou sem traços, por nick no Discord e por nick no jogo', async () => {
     const conta = await novaConta(db, { nick: 'zeca_100%' });
-    const p = await comprar(conta, vip(1, { nickJogo: 'Sombra Única' }));
-    const buscas = [p.referencia, p.referencia.toLowerCase(), `${p.referencia.slice(0, 2)}-${p.referencia.slice(2, 6)}-${p.referencia.slice(6)}`, 'ZECA_100%', 'sombra ú'];
+    const p = await comprar(conta, vip(1, { nickJogo: 'Sombra Única', idJogo: 'abcdef12-0000-4000-8000-000000000001' }));
+    const buscas = [p.referencia, p.referencia.toLowerCase(), `${p.referencia.slice(0, 2)}-${p.referencia.slice(2, 6)}-${p.referencia.slice(6)}`, 'ZECA_100%', 'sombra ú', 'ABCDEF12-0000'];
     for (const busca of buscas) expect((await listarPedidos(db, { busca })).map((x) => x.id), busca).toEqual([p.id]);
     expect(await listarPedidos(db, { busca: '100_' })).toEqual([]);
   });
@@ -216,11 +241,13 @@ describe('VIP pelos pedidos', () => {
 describe('conta', () => {
   it('salva só o nick no jogo e recusa vazio ou comprido', async () => {
     const conta = await novaConta(db);
-    expect(await salvarNickJogo(db, conta.id, '  Lobo  ')).toEqual({ ok: true, nick: 'Lobo' });
-    expect((await salvarNickJogo(db, conta.id, ' ')).ok).toBe(false);
-    expect((await salvarNickJogo(db, conta.id, 'x'.repeat(41))).ok).toBe(false);
-    expect((await salvarNickJogo(db, conta.id, { equipe: true })).ok).toBe(false);
-    expect(await buscarConta(db, conta.id)).toMatchObject({ nickJogo: 'Lobo', equipe: false });
+    expect(await salvarDadosDoJogo(db, conta.id, { nick: '  Lobo  ', id: ID_DO_JOGO.toUpperCase() })).toEqual({ ok: true, nick: 'Lobo', id: ID_DO_JOGO });
+    for (const nick of [' ', 'x'.repeat(41), { equipe: true }]) expect(await salvarDadosDoJogo(db, conta.id, { nick, id: '' })).toEqual({ ok: false, erros: { nick: expect.any(String) } });
+    expect(await salvarDadosDoJogo(db, conta.id, { nick: 'Outro', id: '123' })).toEqual({ ok: false, erros: { id: expect.any(String) } });
+    expect(await buscarConta(db, conta.id)).toMatchObject({ nickJogo: 'Lobo', idJogo: ID_DO_JOGO, equipe: false });
+    // O ID é opcional no perfil e pode ser apagado.
+    expect(await salvarDadosDoJogo(db, conta.id, { nick: 'Lobo', id: ' ' })).toEqual({ ok: true, nick: 'Lobo', id: '' });
+    expect((await buscarConta(db, conta.id))!.idJogo).toBeNull();
   });
 });
 

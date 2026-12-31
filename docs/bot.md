@@ -28,6 +28,14 @@ Apague `BOT_SEGREDO` das variáveis do site e reinicie. As telas voltam ao jeito
 
 O `/vip dar` continua valendo. Os dias dele não somam com os do site: fica a data que vencer por último. Cancelar um pedido no site não tira um VIP dado por comando: os dias dele voltam a valer, e o painel avisa. Se aquele VIP era do pedido cancelado, tire com `/vip tirar`.
 
+## Conta sem Discord
+
+O bot só recebe pedidos de contas conectadas ao Discord. Nas outras, o jogador abre o ticket à mão e a equipe usa os comandos do painel. Quando a pessoa conecta o Discord, os pedidos dela passam a valer para o bot.
+
+O cargo de um VIP que já estava pago não sai sozinho, porque a equipe pode ter dado à mão, e a outra pessoa. A página do pedido avisa, e o botão **Pedir ao bot de novo** libera.
+
+Se a pessoa troca de Discord, os dias já pagos continuam no antigo até a equipe passar. Cada Discord só recebe os dias pagos com ele, para o mesmo VIP não valer para duas pessoas.
+
 ## Quando algo falha
 
 O bot tenta de novo sozinho, cada vez mais devagar, por cerca de 3 horas. Depois disso, ou quando insistir não adianta, a página do pedido no painel explica o motivo e mostra **Pedir ao bot de novo**.

@@ -6,7 +6,7 @@ import type { Banco } from '@/lib/db';
 import { botVisto, novidade, pedido, pedidoItem, tarefaDoBot, type TipoDeTarefa } from '@/lib/db/esquema';
 import { mensagemDoTicket } from '@/lib/exibicao';
 import { pedirAoBot } from '@/lib/fila-do-bot';
-import { vipDaConta } from '@/lib/pedidos';
+import { vipNoDiscord } from '@/lib/pedidos';
 import { mostrarReferencia } from '@/lib/referencia';
 
 // O bot busca tarefas no site e devolve o resultado. Ele nunca recebe conexões, e o site não guarda o token dele.
@@ -44,12 +44,13 @@ export async function avisarNovidade(db: Banco, novidadeId: string, agora = new 
   return nova.length > 0;
 }
 
-export type ResultadoDoTicket = 'pedido' | 'limite' | 'situacao';
+export type ResultadoDoTicket = 'pedido' | 'limite' | 'situacao' | 'semDiscord';
 
 /** Quem chama precisa ter conferido que o pedido é da pessoa. */
 export async function pedirTicket(db: Banco, pedidoId: string, agora = new Date()): Promise<ResultadoDoTicket> {
   return db.transaction(async (tx): Promise<ResultadoDoTicket> => {
-    const [p] = await tx.select({ situacao: pedido.situacao }).from(pedido).where(eq(pedido.id, pedidoId)).for('update');
+    const [p] = await tx.select({ situacao: pedido.situacao, discordId: pedido.discordId }).from(pedido).where(eq(pedido.id, pedidoId)).for('update');
+    if (p && !p.discordId) return 'semDiscord';
     if (p?.situacao !== 'AGUARDANDO' && p?.situacao !== 'PAGO') return 'situacao';
     const feitos = await tx.$count(tarefaDoBot, and(eq(tarefaDoBot.pedidoId, pedidoId), eq(tarefaDoBot.tipo, 'TICKET'), eq(tarefaDoBot.situacao, 'FEITA')));
     if (feitos >= LIMITE_DE_TICKETS) return 'limite';
@@ -99,6 +100,10 @@ export async function buscarTarefas(db: Banco, site: string, agora = new Date())
     }
     const [p] = await db.select().from(pedido).where(eq(pedido.id, t.pedidoId!));
     if (!p) continue;
+    if (!p.discordId) {
+      await desistir(db, t.id, 'semDiscord');
+      continue;
+    }
     const base = { id: t.id, pessoa: p.discordId, referencia: mostrarReferencia(p.referencia) };
     if (t.tipo === 'TICKET') {
       if (p.situacao !== 'AGUARDANDO' && p.situacao !== 'PAGO') {
@@ -113,7 +118,7 @@ export async function buscarTarefas(db: Banco, site: string, agora = new Date())
       await desistir(db, t.id, 'encerrado');
       continue;
     }
-    const vip = await vipDaConta(db, p.usuarioId, agora);
+    const vip = await vipNoDiscord(db, p.usuarioId, p.discordId, agora);
     const nivel = vip?.ativo ? (vipDoNivel(vip.nivel)?.titulo ?? null) : null;
     prontas.push({ ...base, tipo: t.tipo, nivel, venceEm: vip?.ativo ? vip.venceEm.getTime() : null });
   }

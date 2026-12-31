@@ -8,17 +8,20 @@ import { DIAS_DE_VIP, vipDoNivel } from '@/content/produtos';
 import { esvaziar, resumo, useCarrinho } from '@/lib/carrinho';
 import { contarDias } from '@/lib/datas';
 import { reais } from '@/lib/dinheiro';
+import { EntrarComDiscord } from './entrar-com-discord';
+import { CampoDoId } from './id-do-jogo';
 import { ListaDoCarrinho } from './lista-do-carrinho';
 
 type Erro = Extract<RespostaDoFechamento, { ok: false }>['erro'];
-type Props = { nickDiscord: string; nickJogo: string; vipAtivo: { nivel: number; faltam: number } | null };
+/** Sem `nickDiscord`, a conta é de e-mail e não está ligada ao Discord. */
+type Props = { nickDiscord: string | null; nickJogo: string; idJogo: string; vipAtivo: { nivel: number; faltam: number } | null };
 
 const diasPerdidos = (n: number) => (n === 0 ? 'até hoje' : `por mais ${contarDias(n)}`);
 
-export function Fechamento({ nickDiscord, nickJogo, vipAtivo }: Props) {
+export function Fechamento({ nickDiscord, nickJogo, idJogo, vipAtivo }: Props) {
   const carrinho = useCarrinho();
   const router = useRouter();
-  const chave = useRef('');
+  const envio = useRef({ conteudo: '', chave: '' });
   const [enviando, enviar] = useTransition();
   const [erro, setErro] = useState<Erro | null>(null);
   const { linhas, total, vip } = resumo(carrinho);
@@ -32,17 +35,20 @@ export function Fechamento({ nickDiscord, nickJogo, vipAtivo }: Props) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const formulario = e.currentTarget;
-    // A mesma chave vale até o pedido ser criado. Assim um segundo clique não vira outro pedido.
-    chave.current ||= crypto.randomUUID();
+    const dados = {
+      itens: linhas.map(({ id, quantidade }) => ({ id, quantidade })),
+      nomeReal: f.get('nomeReal'),
+      nickJogo: f.get('nickJogo'),
+      idJogo: f.get('idJogo'),
+      discordNick: f.get('discordNick') ?? undefined,
+      aceitaTroca: f.get('aceitaTroca') === 'on',
+    };
+    // Mandar o mesmo de novo, por clique duplo ou queda de internet, não vira outro pedido. Se a pessoa corrigiu algo, é outro.
+    const conteudo = JSON.stringify(dados);
+    if (envio.current.conteudo !== conteudo) envio.current = { conteudo, chave: crypto.randomUUID() };
     enviar(async () => {
       try {
-        const r = await fecharPedido({
-          chave: chave.current,
-          itens: linhas.map(({ id, quantidade }) => ({ id, quantidade })),
-          nomeReal: f.get('nomeReal'),
-          nickJogo: f.get('nickJogo'),
-          aceitaTroca: f.get('aceitaTroca') === 'on',
-        });
+        const r = await fecharPedido({ chave: envio.current.chave, ...dados });
         if (r.ok) {
           router.push(r.caminho);
           esvaziar();
@@ -50,7 +56,8 @@ export function Fechamento({ nickDiscord, nickJogo, vipAtivo }: Props) {
         }
         setErro(r.erro);
         if (r.erro.tipo === 'campos') {
-          const primeiro = r.erro.campos.nomeReal ? 'nomeReal' : 'nickJogo';
+          const { campos } = r.erro;
+          const primeiro = (['nomeReal', 'nickJogo', 'idJogo', 'discordNick'] as const).find((c) => campos[c]);
           formulario.querySelector<HTMLInputElement>(`[name=${primeiro}]`)?.focus();
         }
       } catch {
@@ -73,10 +80,18 @@ export function Fechamento({ nickDiscord, nickJogo, vipAtivo }: Props) {
   return (
     <div className="lado meio" style={{ alignItems: 'start' }}>
       <form onSubmit={aoEnviar} noValidate>
+        {!nickDiscord && (
+          <div className="pilha" style={{ marginBottom: 10 }}>
+            <p>Conecte o seu Discord para a equipe saber com certeza para quem entregar. Se preferir, siga sem conectar e escreva o seu nick no fim.</p>
+            <EntrarComDiscord voltar="/fechar" conectar className="bt contorno" />
+          </div>
+        )}
         <label className="campo">
           Nome real
-          <small className="fraca">Como aparece no banco de quem vai pagar. Só a equipe vê.</small>
-          <input name="nomeReal" autoComplete="name" maxLength={80} aria-invalid={!!campos.nomeReal} aria-describedby={campos.nomeReal ? 'erro-nome' : undefined} />
+          <small className="fraca" id="ajuda-nome">
+            Como aparece no banco de quem vai pagar. Só a equipe vê.
+          </small>
+          <input name="nomeReal" aria-label="Nome real" autoComplete="name" maxLength={80} aria-invalid={!!campos.nomeReal} aria-describedby={campos.nomeReal ? 'ajuda-nome erro-nome' : 'ajuda-nome'} />
           {campos.nomeReal && (
             <span className="falta" id="erro-nome">
               {campos.nomeReal}
@@ -85,16 +100,32 @@ export function Fechamento({ nickDiscord, nickJogo, vipAtivo }: Props) {
         </label>
         <label className="campo">
           Nick no jogo
-          <input name="nickJogo" defaultValue={nickJogo} autoComplete="off" maxLength={40} aria-invalid={!!campos.nickJogo} aria-describedby={campos.nickJogo ? 'erro-nick' : undefined} />
+          <input name="nickJogo" aria-label="Nick no jogo" defaultValue={nickJogo} autoComplete="off" maxLength={40} aria-invalid={!!campos.nickJogo} aria-describedby={campos.nickJogo ? 'erro-nick' : undefined} />
           {campos.nickJogo && (
             <span className="falta" id="erro-nick">
               {campos.nickJogo}
             </span>
           )}
         </label>
-        <p>
-          Entrega para <b>{nickDiscord}</b> no Discord.
-        </p>
+        <CampoDoId valor={idJogo} erro={campos.idJogo} />
+        {nickDiscord ? (
+          <p>
+            Entrega para <b>{nickDiscord}</b> no Discord.
+          </p>
+        ) : (
+          <label className="campo">
+            Nick no Discord
+            <small className="fraca" id="ajuda-discord">
+              A entrega é combinada por lá.
+            </small>
+            <input name="discordNick" aria-label="Nick no Discord" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={33} aria-invalid={!!campos.discordNick} aria-describedby={campos.discordNick ? 'ajuda-discord erro-discord' : 'ajuda-discord'} />
+            {campos.discordNick && (
+              <span className="falta" id="erro-discord">
+                {campos.discordNick}
+              </span>
+            )}
+          </label>
+        )}
         {troca && (
           <label className="av marcar">
             <input type="checkbox" name="aceitaTroca" />

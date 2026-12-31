@@ -9,7 +9,7 @@ test('depois da compra, o jogador salva o comprovante com os itens e o valor', a
   const imagem = page.getByRole('img', { name: `Comprovante do pedido ${referencia}: VIP Guardião, 2x Patch RHS. Total de R$ 105,00.` });
   await expect(imagem).toBeVisible();
   // A altura combinada com a página é a da imagem de verdade.
-  await expect.poll(() => imagem.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 930]);
+  await expect.poll(() => imagem.evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 982]);
   await expect(page.getByRole('heading', { name: 'Mande os dois comprovantes no Discord' })).toBeVisible();
 
   const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Baixar comprovante' }).click()]);

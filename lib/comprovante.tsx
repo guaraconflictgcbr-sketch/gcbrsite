@@ -42,6 +42,7 @@ function situacao(p: Pedido): string {
 export async function comprovanteDoPedido(p: Pedido, site: string): Promise<ImageResponse> {
   const nicks = [
     ['Nick no jogo', soLetrasDaFonte(p.nickJogo)],
+    ['ID no jogo', p.idJogo ?? ''],
     ['Discord', soLetrasDaFonte(p.discordNick)],
   ].filter(([, nick]) => nick);
   return new ImageResponse(

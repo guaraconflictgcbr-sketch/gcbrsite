@@ -2,7 +2,7 @@
 
 Site do servidor brasileiro de Arma Reforger: temporadas, novidades, mods, histórias, loja com Pix e painel da equipe.
 
-Next.js, TypeScript e Postgres. A entrada é só com Discord.
+Next.js, TypeScript e Postgres. A entrada é com Discord ou com e-mail e senha.
 
 ## Rodar no seu computador
 
@@ -34,9 +34,13 @@ O site abre em http://localhost:3004.
 
 `SITE_URL` precisa ser igual ao começo do endereço cadastrado. O site pede só a identidade da pessoa (`identify`).
 
+## Login com e-mail e senha
+
+É opcional e depende de um serviço de envio de e-mail. Sem ele, a entrada é só com Discord. Veja [docs/email.md](docs/email.md).
+
 ## Equipe
 
-Quem faz parte da equipe vê o painel em `/equipe`. A pessoa entra no site uma vez, e quem administra o servidor dá a marca pelo identificador dela no Discord:
+Quem faz parte da equipe vê o painel em `/equipe`. A pessoa entra no site uma vez com o Discord (ou conecta o Discord à conta dela), e quem administra o servidor dá a marca pelo identificador dela no Discord:
 
 ```bash
 npm run equipe -- dar 123456789012345678
@@ -70,7 +74,7 @@ npm test
 npm run e2e
 ```
 
-O `e2e` compila o site, sobe um banco temporário e um Discord simulado e usa o Chrome instalado. Para usar outro canal do Playwright, defina `PW_CANAL`.
+O `e2e` compila o site, sobe um banco temporário, um Discord simulado e uma caixa de e-mail de teste e usa o Chrome instalado. Para usar outro canal do Playwright, defina `PW_CANAL`.
 
 ## Mudar o banco
 
@@ -78,8 +82,25 @@ Altere `lib/db/esquema.ts`, gere a migração com `npm run banco:gerar` e apliqu
 
 ## Apagar a conta de alguém
 
-Quando a pessoa pedir, apague a conta. Os pedidos, itens e sessões dela saem junto:
+Antes, confirme que a conta é de quem pediu, porque não dá para desfazer:
+
+- **Conta do Discord:** o pedido tem que vir em um ticket aberto por aquele Discord.
+- **Conta de e-mail:** peça que a pessoa conecte no perfil o Discord com que abriu o ticket. Se ela não puder, peça que troque o nick no jogo do perfil por uma palavra que você escolher, e confira no banco. Saber o e-mail não prova nada.
+
+Os pedidos, itens e sessões saem junto. Se for só para liberar um Discord, veja antes se a conta não tem pedidos:
+
+```sql
+select count(*) from pedido where usuario_id = (select usuario_id from conta where provedor = 'discord' and identificador = 'IDENTIFICADOR_DO_DISCORD');
+```
+
+Para apagar:
 
 ```sql
 delete from usuario where id = (select usuario_id from conta where provedor = 'discord' and identificador = 'IDENTIFICADOR_DO_DISCORD');
+```
+
+Se a conta for de e-mail:
+
+```sql
+delete from usuario where email = 'EMAIL_DA_PESSOA';
 ```

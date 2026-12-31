@@ -8,13 +8,15 @@ const criado = () => instante('criado_em').notNull().defaultNow();
 
 export const user = pgTable('usuario', {
   id: text('id').primaryKey(),
-  /** Nick do Discord, atualizado a cada entrada. */
+  /** Nick do Discord, atualizado a cada entrada. Em conta de e-mail sem Discord, o apelido escolhido no cadastro. */
   name: text('nome').notNull(),
-  /** Valor interno derivado do Discord. O site não pede nem guarda o e-mail da pessoa. */
+  /** O e-mail de quem se cadastrou com ele. Em conta criada pelo Discord, um valor interno que nunca recebe mensagem. */
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verificado').notNull().default(false),
   image: text('imagem'),
   nickJogo: text('nick_jogo'),
+  /** O "Identity ID" do Arma Reforger. */
+  idJogo: text('id_jogo'),
   equipe: boolean('equipe').notNull().default(false),
   createdAt: criado(),
   updatedAt: instante('atualizado_em').notNull().defaultNow(),
@@ -39,7 +41,7 @@ export const account = pgTable(
   'conta',
   {
     id: text('id').primaryKey(),
-    /** Identificador da pessoa no Discord. Não muda quando ela troca de nick. */
+    /** Identificador da pessoa no Discord, que não muda quando ela troca de nick. Em conta de senha, o id do usuário. */
     accountId: text('identificador').notNull(),
     providerId: text('provedor').notNull(),
     userId: text('usuario_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
@@ -53,7 +55,8 @@ export const account = pgTable(
     createdAt: criado(),
     updatedAt: instante('atualizado_em').notNull().defaultNow(),
   },
-  (t) => [uniqueIndex('conta_provedor').on(t.providerId, t.accountId), index('conta_usuario').on(t.userId)],
+  // Uma pessoa tem no máximo um Discord e uma senha.
+  (t) => [uniqueIndex('conta_provedor').on(t.providerId, t.accountId), uniqueIndex('conta_uma_por_provedor').on(t.userId, t.providerId)],
 );
 
 export const verification = pgTable(
@@ -142,7 +145,11 @@ export const pedido = pgTable(
     totalCentavos: integer('total_centavos').notNull(),
     nomeReal: text('nome_real').notNull(),
     nickJogo: text('nick_jogo').notNull(),
-    discordId: text('discord_id').notNull(),
+    /** Vazio em pedido antigo. */
+    idJogo: text('id_jogo'),
+    /** Vazio enquanto a conta não estiver ligada ao Discord. */
+    discordId: text('discord_id'),
+    /** Sem `discordId`, é só o que a pessoa escreveu. */
     discordNick: text('discord_nick').notNull(),
     criadoEm: criado(),
     pagoEm: instante('pago_em'),
@@ -154,6 +161,7 @@ export const pedido = pgTable(
     index('pedido_fila').on(t.situacao, t.criadoEm),
     check('pedido_total_positivo', sql`${t.totalCentavos} > 0`),
     check('pedido_referencia_valida', sql`${t.referencia} ~ '^GC[A-HJ-NP-Z2-9]{8}$'`),
+    check('pedido_id_jogo_valido', sql`${t.idJogo} ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'`),
     check('pedido_pago_tem_data', sql`${t.situacao} not in ('PAGO', 'ENTREGUE') or ${t.pagoEm} is not null`),
   ],
 );

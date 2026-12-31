@@ -9,7 +9,7 @@ import { novidade, tarefaDoBot, type Situacao } from '@/lib/db/esquema';
 import { pedirAoBot } from '@/lib/fila-do-bot';
 import { salvarNovidade } from '@/lib/novidades';
 import { buscarPedido, criarPedido, mudarSituacao, type Pedido } from '@/lib/pedidos';
-import { bancoDeTeste, novaConta } from '../apoio/banco';
+import { bancoDeTeste, ID_DO_JOGO, novaConta } from '../apoio/banco';
 
 let db: Banco;
 let equipe: Conta;
@@ -26,7 +26,7 @@ const em = (dias: number) => new Date(inicio.getTime() + dias * DIA_MS);
 const minutos = (n: number) => new Date(inicio.getTime() + n * 60_000);
 
 async function comprar(produto = 'vip-3', agora = inicio): Promise<Pedido> {
-  const r = await criarPedido(db, conta, { chave: randomUUID(), itens: [{ id: produto, quantidade: 1 }], nomeReal: 'Maria', nickJogo: 'Falcão', aceitaTroca: true }, agora);
+  const r = await criarPedido(db, conta, { chave: randomUUID(), itens: [{ id: produto, quantidade: 1 }], nomeReal: 'Maria', nickJogo: 'Falcão', idJogo: ID_DO_JOGO, discordNick: 'falcao.gc', aceitaTroca: true }, agora);
   if (!r.ok) throw new Error(JSON.stringify(r.erro));
   return (await buscarPedido(db, r.referencia))!;
 }
@@ -62,6 +62,14 @@ describe('pagamento confirmado', () => {
     const comum = { id: expect.any(String), pessoa: conta.discordId, referencia: expect.stringMatching(/^GC-/), nivel: 'Guardião', venceEm: em(30).getTime() };
     expect(tarefas).toHaveLength(2);
     expect(tarefas).toEqual(expect.arrayContaining([{ ...comum, tipo: 'VIP' }, { ...comum, tipo: 'PAGAMENTO' }]));
+  });
+
+  it('com a conta sem Discord, não pede nada ao bot, nem o ticket', async () => {
+    conta = await novaConta(db, { discordId: null });
+    const p = await comprar();
+    expect(await pedirTicket(db, p.id, inicio)).toBe('semDiscord');
+    await mudar(p, 'AGUARDANDO', 'PAGO');
+    expect(await fila()).toEqual([]);
   });
 
   it('o cargo vem antes do aviso', async () => {

@@ -1,14 +1,9 @@
+import { emailLigado } from '@/lib/ambiente';
 import { auth } from '@/lib/auth';
-
-/** Só o que o site usa. A biblioteca traz outras rotas, como a de mudar o próprio nome, que não devem existir aqui. */
-const LIBERADAS = new Set(['sign-in/social', 'callback/discord']);
+import { atenderConta } from '@/lib/rotas-de-conta';
 
 type Contexto = { params: Promise<{ tudo: string[] }> };
 
-async function atender(pedido: Request, { params }: Contexto) {
-  const { tudo } = await params;
-  if (!LIBERADAS.has(tudo.join('/'))) return new Response(null, { status: 404 });
-  return auth().handler(pedido);
-}
+const atender = async (pedido: Request, { params }: Contexto) => atenderConta(auth(), emailLigado(), (await params).tudo.join('/'), pedido);
 
 export { atender as GET, atender as POST };

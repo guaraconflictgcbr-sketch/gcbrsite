@@ -6,12 +6,14 @@ import { join } from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { subirPostgres } from '../../scripts/postgres-embutido.mjs';
+import { PORTA_SMTP, subirCorreio } from '../apoio/correio.mjs';
 
 const banco = await subirPostgres({ pasta: join(mkdtempSync(join(tmpdir(), 'guara-e2e-')), 'dados'), porta: 5598, guardar: false });
 const cliente = banco.getPgClient();
 await cliente.connect();
 await migrate(drizzle(cliente), { migrationsFolder: 'drizzle' });
 await cliente.end();
+const desligarCorreio = await subirCorreio();
 
 const site = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3104'], {
   stdio: 'inherit',
@@ -28,9 +30,15 @@ const site = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start'
     PIX_NOME: 'GUARA CONFLICT',
     PIX_CIDADE: 'BRASILIA',
     BOT_SEGREDO: 'segredo-do-bot-so-dos-testes-1234567',
+    SMTP_HOST: '127.0.0.1',
+    SMTP_PORTA: String(PORTA_SMTP),
+    SMTP_USUARIO: 'teste',
+    SMTP_SENHA: 'teste',
+    EMAIL_DE: 'Guará Conflict <nao-responda@exemplo.com.br>',
   },
 });
 site.on('exit', async (codigo) => {
+  desligarCorreio();
   await banco.stop();
   process.exit(codigo ?? 1);
 });

@@ -8,6 +8,7 @@ import { banco } from '@/lib/db';
 import { situacoes, type Situacao, type TipoDeTarefa } from '@/lib/db/esquema';
 import { nomeDaSituacao } from '@/lib/exibicao';
 import { pedirAoBot } from '@/lib/fila-do-bot';
+import { passarVip } from '@/lib/ligar-discord';
 import { adicionarMods, apagarMod, mudarMod, type ResultadoDoMod } from '@/lib/mods';
 import { apagarNovidade, salvarNovidade, type ErrosDaNovidade } from '@/lib/novidades';
 import { buscarPedido, mudarSituacao } from '@/lib/pedidos';
@@ -58,6 +59,14 @@ export async function refazerTarefa(dados: FormData): Promise<void> {
   const tipo = tipos.find((t) => t === dados.get('tipo'));
   const pedido = await buscarPedido(banco(), String(dados.get('referencia') ?? ''));
   if (tipo && pedido && botLigado()) await pedirAoBot(banco(), tipo, pedido.id);
+  revalidatePath('/equipe', 'layout');
+}
+
+/** A pessoa trocou de Discord e a equipe já tirou o cargo do antigo. */
+export async function passarVipDeDiscord(dados: FormData): Promise<void> {
+  await exigirEquipe();
+  const pedido = await buscarPedido(banco(), String(dados.get('referencia') ?? ''));
+  if (pedido) await passarVip(banco(), pedido.id, botLigado());
   revalidatePath('/equipe', 'layout');
 }
 

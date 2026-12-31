@@ -18,14 +18,14 @@ O painel e todas as suas ações SHALL ser permitidos só a contas marcadas como
 - **THEN** o próximo acesso dela ao painel já é recusado
 
 ### Requirement: Marca de equipe fora do site
-A marca de equipe SHALL ser dada e retirada por quem administra o servidor, e MUST NOT poder ser alterada por nenhuma tela do site.
+A marca de equipe SHALL ser dada e retirada por quem administra o servidor, e MUST NOT poder ser dada por nenhuma tela do site. Desconectar o Discord SHALL retirar a marca, porque ela é dada pelo identificador dele.
 
 #### Scenario: Tentativa pelo perfil
 - **WHEN** alguém envia a marca de equipe junto com a atualização do perfil
 - **THEN** o perfil é salvo e a marca é ignorada
 
 ### Requirement: Fila e busca de pedidos
-O painel SHALL abrir com os pedidos que aguardam pagamento, do mais antigo para o mais novo, e SHALL permitir filtrar por situação e buscar por referência, nick no Discord ou nick no jogo.
+O painel SHALL abrir com os pedidos que aguardam pagamento, do mais antigo para o mais novo, e SHALL permitir filtrar por situação e buscar por referência, nick no Discord, nick no jogo ou ID do jogo.
 
 #### Scenario: Busca pela referência do ticket
 - **WHEN** a equipe busca a referência que o jogador mandou no ticket
@@ -63,6 +63,18 @@ Em um pedido pago com VIP, o painel SHALL mostrar o que o bot já fez. Enquanto 
 #### Scenario: Comando copiado
 - **WHEN** a equipe copia o comando de um pedido pago com VIP
 - **THEN** ele traz o identificador do Discord de quem comprou e 30 dias, mesmo que a pessoa tenha trocado de nick
+
+#### Scenario: Conta sem Discord
+- **WHEN** o pedido é de uma conta que não está ligada ao Discord
+- **THEN** o painel avisa que o nick foi só escrito, mostra o ID do jogo e traz o comando sem a pessoa, para a equipe escolher quem está no ticket
+
+#### Scenario: Troca de Discord com VIP valendo
+- **WHEN** a conta passa a usar outro Discord e o cargo de um VIP ativo ficou no anterior
+- **THEN** o painel mostra de quem tirar e, depois que a equipe confirma, o cargo vai para o novo com os dias que faltam, sem valer para os dois
+
+#### Scenario: ID trocado depois da compra
+- **WHEN** o ID do perfil é diferente do que está no pedido
+- **THEN** o painel mostra os dois e pede para confirmar no ticket
 
 ### Requirement: Histórico de ações
 O site SHALL registrar cada mudança de situação com autor, data e motivo quando houver, e MUST NOT permitir editar ou apagar esse registro pelo site.

@@ -20,7 +20,6 @@ Motivação em `proposal.md`. O que condiciona o desenho:
 **Non-Goals:**
 
 - Ler os arquivos do bot, ou deixar o bot acessar o banco do site.
-- Cadastro com e-mail e senha. O desenho deixa espaço para isso, mas nada é construído agora.
 - Editar preços, histórias e textos fixos pelo site. Eles continuam em arquivos do repositório.
 - Rodar em mais de uma instância.
 
@@ -37,7 +36,7 @@ App Router com TypeScript. Páginas públicas renderizadas no servidor; formulá
 Banco `guara` e usuário `guara`, acessível só de dentro da VPS, no mesmo padrão dos outros projetos. Acesso por Drizzle, com migrações versionadas no repositório.
 
 ```
-user ──< account        (discord)
+user ──< account        (discord, senha)
   │  ──< session
   │
   └──< pedido ──< pedido_item     (nome e preço copiados do catálogo)
@@ -45,18 +44,33 @@ user ──< account        (discord)
            └──< pedido_evento     (quem, quando, de → para, motivo)
 ```
 
-`user` ganha `nick_jogo` e `equipe`. Dinheiro sempre em centavos inteiros. Datas em UTC no banco e em horário de Brasília na tela.
+`user` ganha `nick_jogo`, `id_jogo` e `equipe`. O pedido guarda o ID do jogo e, se a conta estiver ligada, o identificador do Discord. Dinheiro sempre em centavos inteiros. Datas em UTC no banco e em horário de Brasília na tela.
 
-### 3. Login só com Discord, usando Better Auth
+### 3. Login com Discord ou e-mail e senha, usando Better Auth
 
-A entrega e o VIP já acontecem no Discord, então quem compra precisa ter conta lá de qualquer forma. Sem senha, não há recuperação, confirmação nem serviço de e-mail para manter. A biblioteca cuida do fluxo com o Discord e das sessões, guardadas no nosso banco.
+A entrega e o VIP acontecem no Discord, então ele é o caminho recomendado. E-mail e senha entrou a pedido do dono do projeto, para quem não quer usar o Discord no site. A biblioteca cuida do fluxo com o Discord e das sessões, guardadas no nosso banco.
 
 - Permissão pedida: só identidade (`identify`). O modelo da biblioteca exige um e-mail por usuário, então gravamos um valor interno derivado do identificador do Discord, que nunca é exibido nem usado para envio. Um teste cobre isso.
 - O nick e o avatar são atualizados a cada entrada. A chave da conta é o identificador, que não muda.
 - `equipe` não é aceito em nenhuma entrada do usuário e é lido do banco a cada acesso ao painel, sem cache de sessão.
 - O limite de requisições da biblioteca fica ligado, com o endereço real informado pelo Caddy.
 
-*Alternativas:* Discord com e-mail e senha (avaliado e adiado pelo dono do projeto: exige serviço de e-mail, recuperação e regras para unir contas); fluxo próprio com o Discord (menos dependência, mas sessões e proteções por nossa conta e mais trabalho quando o segundo acesso vier).
+Com e-mail e senha:
+
+- Só existe com um serviço de envio configurado. Sem ele não haveria como confirmar o e-mail nem recuperar a senha, então as telas e as rotas ficam desligadas.
+- Confirmar pede o link do e-mail e a senha do cadastro. Só com o clique, quem se cadastrasse com o e-mail de outra pessoa ganharia acesso quando ela abrisse o link. A rota da biblioteca que confirma pelo clique fica fechada.
+- Um cadastro sem confirmação é trocado pelo próximo com o mesmo e-mail, para ninguém segurar o e-mail de outra pessoa.
+- Cadastro repetido, senha errada, conta sem confirmação e pedido de senha nova respondem igual, exista a conta ou não. O aviso vai para o e-mail do dono.
+- O link de senha vale 1 hora e uma vez, fica embaralhado no banco, encerra as outras sessões e cancela os outros links.
+- O envio tem cota por tipo de mensagem, por conexão e no total, com uma parte só para senha.
+- O envio não faz a tela esperar e tem limite por endereço e por hora, para o site não servir de spam.
+- Contas nunca se juntam por coincidência de e-mail. Só quem já entrou pode ligar o Discord, e um Discord só pode estar em uma conta.
+- Ao ligar, os pedidos da conta ganham o identificador do Discord e o dono do e-mail é avisado. O cargo de um VIP já pago espera a equipe, que pode ter dado à mão a outra pessoa.
+- Desconectar tira o acesso daquele Discord, encerra as outras sessões e retira a marca de equipe. Só existe para quem tem senha.
+- O cargo segue o Discord gravado no pedido, e cada Discord só recebe os dias pagos com ele. Quem troca de Discord com um VIP valendo aparece no painel, e a equipe passa os pedidos para o novo.
+- Os formulários só ficam ativos quando a página termina de carregar. Antes disso, o navegador mandaria a senha no endereço.
+
+*Alternativas:* só Discord (primeira versão; mais simples, mas deixava de fora quem não quer entrar com ele); link mágico por e-mail (sem senha, mas não é o que foi pedido); fluxo próprio (menos dependência, mas sessões e proteções por nossa conta).
 
 ### 4. Catálogo em arquivos tipados, novidades e mods no banco
 
@@ -143,8 +157,10 @@ Também em 31/12/2026, o dono do projeto trocou a ordem das temporadas: Leste Eu
 
 ## Risks / Trade-offs
 
-- [Quem não tem Discord não consegue comprar] → Já é assim hoje, porque a entrega é por ticket. O resto do site continua aberto.
-- [Discord fora do ar impede novas entradas] → Quem já entrou continua com a sessão. O site avisa e oferece tentar de novo.
+- [Conta de e-mail sem Discord ligado] → Pode comprar escrevendo o nick. O bot não age, o painel avisa que o nick foi só escrito e a equipe confere no ticket.
+- [Mensagens caem no spam ou o serviço para] → Quem já confirmou continua entrando. O registro mostra o código do erro, e a entrada com Discord não depende disso.
+- [ID do jogo digitado errado no console] → O formato é conferido, cada engano comum tem a sua explicação, e a pessoa vê o ID no pedido. Um ID de outra pessoa com formato certo não dá para detectar.
+- [Discord fora do ar impede entradas por ele] → Quem já entrou continua com a sessão. O site avisa e oferece tentar de novo.
 - [Validade no site e no bot podem divergir] → O bot recebe a data de vencimento do site. Uma tarefa que falha aparece no pedido, com o motivo e o comando para fazer à mão.
 - [Alguém descobre o segredo do bot] → Consegue ler os pedidos na fila e responder tarefas falsas, mas não muda pedido, VIP no site nem conta. Trocar o segredo nos dois lados encerra o acesso.
 - [Alguns bancos podem recusar ou não exibir o `txid` em Pix estático] → Testar com um pagamento real de valor baixo antes da troca. Se falhar, volta a `***` e a conferência usa valor e nome.

@@ -43,7 +43,7 @@ export function GavetaDoCarrinho({ entrou }: { entrou: boolean }) {
                 <span>{reais(total)}</span>
               </div>
               <Link className="bt largo" href="/fechar" onClick={fechar}>
-                {entrou ? 'Fechar pedido' : 'Entrar com Discord e fechar pedido'}
+                {entrou ? 'Fechar pedido' : 'Entrar e fechar pedido'}
               </Link>
             </>
           ) : (

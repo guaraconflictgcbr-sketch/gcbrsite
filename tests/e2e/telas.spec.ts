@@ -1,7 +1,7 @@
-import { entrar, expect, fecharPedido, porNoCarrinho, test, tornarEquipe, vipPagoHa } from './apoio';
+import { criarContaDeEmail, entrar, expect, fecharPedido, ID_DO_JOGO, novoEmail, porNoCarrinho, test, tornarEquipe, vipPagoHa } from './apoio';
 import type { Page } from '@playwright/test';
 
-const publicas = ['/', '/temporada', '/novidades', '/novidades/mod-de-estatisticas', '/loja', '/mods', '/historias', '/historias/petrikov', '/privacidade', '/entrar', '/nada'];
+const publicas = ['/', '/temporada', '/novidades', '/novidades/mod-de-estatisticas', '/loja', '/mods', '/historias', '/historias/petrikov', '/privacidade', '/entrar', '/entrar/criar', '/entrar/senha', '/entrar/nova-senha', '/entrar/nova-senha?token=abc', '/entrar/confirmar', '/entrar/confirmar?token=abc', '/nada'];
 
 async function conferirLargura(page: Page, caminho: string) {
   await page.goto(caminho);
@@ -28,10 +28,18 @@ test('páginas de quem entrou cabem na tela, mesmo com nick comprido', async ({ 
   await page.getByRole('checkbox').check();
   await page.getByLabel('Nome real').fill('Maria');
   await page.getByLabel('Nick no jogo').fill('Um_nick_de_jogo_bem_comprido_sem_espacos');
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO);
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await page.waitForURL(/\/pedidos\/GC-/);
   const referencia = await page.getByRole('heading', { level: 1 }).innerText();
   for (const caminho of ['/perfil', `/pedidos/${referencia}`, '/equipe', `/equipe/${referencia}`, '/equipe/temporadas', '/equipe/novidades', '/equipe/novidades/nova', '/equipe/mods']) await conferirLargura(page, caminho);
+});
+
+test('páginas de conta com e-mail comprido cabem na tela', async ({ page }) => {
+  const email = `um.endereco.de.email.bem.comprido.sem.lugar.para.quebrar.${novoEmail()}`;
+  await criarContaDeEmail(page, email);
+  await porNoCarrinho(page, { 'patch-rhs': 1 });
+  for (const caminho of ['/perfil', '/fechar', '/perfil?error=account_already_linked_to_different_user']) await conferirLargura(page, caminho);
 });
 
 test('em telas largas, os desenhos aparecem sem cortar o que importa', async ({ page }) => {

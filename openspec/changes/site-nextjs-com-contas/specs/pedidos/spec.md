@@ -32,15 +32,31 @@ O site SHALL aceitar no máximo um item de VIP por pedido, com quantidade 1.
 - **THEN** o novo nível substitui o anterior e o site avisa da troca
 
 ### Requirement: Dados para a entrega
-O site SHALL exigir nome real e nick no jogo para fechar o pedido, e SHALL gravar nele o nick e o identificador do Discord da conta.
+O site SHALL exigir nome real, nick no jogo e ID do Arma Reforger para fechar o pedido, e SHALL gravar nele o nick e o identificador do Discord da conta. Quem não ligou o Discord à conta SHALL escrever o nick.
 
 #### Scenario: Discord vem da conta
 - **WHEN** a pessoa vai fechar o pedido
 - **THEN** vê o nick do Discord com que entrou, sem precisar digitá-lo
 
+#### Scenario: Conta sem Discord
+- **WHEN** a conta é de e-mail e não está ligada ao Discord
+- **THEN** a pessoa escreve o nick ou conecta o Discord ali mesmo, e o pedido registra que o nick foi só escrito
+
+#### Scenario: Onde achar o ID do jogo
+- **WHEN** a pessoa ainda não tem um ID salvo
+- **THEN** o passo a passo para achá-lo no PC, no Xbox e no PlayStation aparece aberto junto do campo
+
+#### Scenario: ID errado
+- **WHEN** o ID tem o formato errado, como o da Steam
+- **THEN** o pedido não é criado e o site explica o engano, sem apagar o que foi digitado
+
 #### Scenario: Campo em branco
-- **WHEN** o nome real ou o nick no jogo está vazio
+- **WHEN** o nome real, o nick no jogo ou o ID está vazio
 - **THEN** o pedido não é criado e o site indica qual campo falta
+
+#### Scenario: Correção depois de uma queda de internet
+- **WHEN** a resposta do pedido se perde, a pessoa corrige um dado e envia de novo
+- **THEN** o pedido que ela vê tem o dado corrigido
 
 ### Requirement: Preço definido pelo servidor
 O valor do pedido SHALL ser calculado no servidor pelo catálogo vigente, sem usar preços enviados pelo navegador, e SHALL ficar gravado no pedido.

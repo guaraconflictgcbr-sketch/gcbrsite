@@ -5,6 +5,10 @@ import { novaReferencia } from '@/lib/referencia';
 
 export { expect };
 
+/** Tem o formato certo e não é de ninguém. */
+export const ID_DO_JOGO = '0f3c9a7e-5b21-4d68-9e04-7ac1d2b38f56';
+export const SENHA = 'lobo no cerrado';
+
 const numero = () => randomInt(1, 255);
 
 /** O Caddy informa o endereço de quem acessa. Aqui cada teste tem o seu, para não dividir o limite de tentativas. */
@@ -51,6 +55,39 @@ export async function entrar(page: Page, pessoa: Pessoa = novaPessoa(), voltar =
   return { ...pessoa, id: conta!.usuario_id };
 }
 
+export const novoEmail = () => `pessoa${randomInt(1e9)}@exemplo.com`;
+
+/** Espera a mensagem número `quantas` para o endereço e devolve a última, com o link dela. */
+export async function chegouEmail(para: string, quantas = 1) {
+  let recebidas: { de: string; assunto: string; texto: string }[] = [];
+  await expect.poll(async () => (recebidas = await (await fetch(`http://127.0.0.1:5596/?para=${encodeURIComponent(para)}`)).json()).length).toBe(quantas);
+  const ultima = recebidas.at(-1)!;
+  return { ...ultima, link: ultima.texto.match(/http:\/\/\S+/)![0] };
+}
+
+/** Com `confirmar`, termina dentro da conta, no perfil. */
+export async function criarContaDeEmail(page: Page, email: string, { confirmar = true } = {}) {
+  await page.goto('/entrar/criar');
+  await page.getByLabel('Apelido').fill('Lobo');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByRole('heading', { name: 'Veja o seu e-mail' })).toBeVisible();
+  const { link } = await chegouEmail(email);
+  if (!confirmar) return;
+  await page.goto(link);
+  await page.getByLabel(/^Senha/).fill(SENHA);
+  await page.getByRole('button', { name: 'Confirmar e entrar' }).click();
+  await expect(page.getByRole('link', { name: 'Perfil de Lobo' })).toBeVisible();
+}
+
+/** Na tela de entrada, já aberta. */
+export async function entrarComSenha(page: Page, email: string, senha = SENHA) {
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel(/^Senha/).fill(senha);
+  await page.getByRole('button', { name: 'Entrar com e-mail' }).click();
+}
+
 export const tornarEquipe = (id: string, valor = true) => sql('update usuario set equipe = $1 where id = $2', [valor, id]);
 
 /** Grava um VIP já pago há `dias` dias. */
@@ -66,10 +103,11 @@ export async function vipPagoHa(conta: { id: string } & Pessoa, nivel: number, d
 }
 
 /** Fecha um pedido pela tela, com o que já estiver no carrinho, e devolve a referência mostrada. */
-export async function fecharPedido(page: Page, nomeReal = 'Maria da Silva', nickJogo = '[GC] Falcão') {
-  await page.goto('/fechar');
+export async function fecharPedido(page: Page, nomeReal = 'Maria da Silva', nickJogo = '[GC] Falcão', { ir = true } = {}) {
+  if (ir) await page.goto('/fechar');
   await page.getByLabel('Nome real').fill(nomeReal);
   await page.getByLabel('Nick no jogo').fill(nickJogo);
+  await page.getByLabel('ID do Arma Reforger').fill(ID_DO_JOGO);
   await page.getByRole('button', { name: /^Fechar pedido de/ }).click();
   await page.waitForURL(/\/pedidos\/GC-/);
   return page.getByRole('heading', { level: 1 }).innerText();

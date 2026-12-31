@@ -28,6 +28,15 @@ describe('variáveis de ambiente', () => {
     expect(() => lerAmbiente({ ...completo, BOT_SEGREDO: 'curto' })).toThrow(/BOT_SEGREDO/);
   });
 
+  it('as variáveis de e-mail são opcionais, mas vêm todas juntas', () => {
+    const email = { SMTP_HOST: 'smtp.exemplo.com', SMTP_PORTA: '587', SMTP_USUARIO: 'u', SMTP_SENHA: 's', EMAIL_DE: 'Guará Conflict <nao-responda@exemplo.com.br>' };
+    expect(lerAmbiente({ ...completo, SMTP_HOST: '', EMAIL_DE: '' }).SMTP_HOST).toBeUndefined();
+    expect(lerAmbiente({ ...completo, ...email })).toMatchObject({ SMTP_HOST: 'smtp.exemplo.com', SMTP_PORTA: 587 });
+    for (const nome of Object.keys(email)) expect(() => lerAmbiente({ ...completo, ...email, [nome]: '' }), nome).toThrow(new RegExp(`${nome}: falta preencher`));
+    expect(() => lerAmbiente({ ...completo, ...email, SMTP_PORTA: 'abc' })).toThrow(/SMTP_PORTA: valor inválido/);
+    expect(() => lerAmbiente({ ...completo, ...email, EMAIL_DE: 'sem endereço' })).toThrow(/EMAIL_DE: valor inválido/);
+  });
+
   it('não mostra valores na mensagem', () => {
     try {
       lerAmbiente({ ...completo, BETTER_AUTH_SECRET: 'curta-demais' });
@@ -41,7 +50,7 @@ describe('variáveis de ambiente', () => {
   it('o .env.example tem todas as variáveis e nenhum segredo', () => {
     const linhas = readFileSync('.env.example', 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
     const exemplo = Object.fromEntries(linhas.map((l) => l.split('=', 2) as [string, string]));
-    expect(Object.keys(exemplo).sort()).toEqual([...Object.keys(completo), 'BOT_SEGREDO'].sort());
-    for (const nome of ['BETTER_AUTH_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'PIX_CHAVE', 'BOT_SEGREDO']) expect(exemplo[nome]).toBe('');
+    expect(Object.keys(exemplo).sort()).toEqual([...Object.keys(completo), 'BOT_SEGREDO', 'SMTP_HOST', 'SMTP_PORTA', 'SMTP_USUARIO', 'SMTP_SENHA', 'EMAIL_DE'].sort());
+    for (const nome of ['BETTER_AUTH_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'PIX_CHAVE', 'BOT_SEGREDO', 'SMTP_SENHA']) expect(exemplo[nome]).toBe('');
   });
 });

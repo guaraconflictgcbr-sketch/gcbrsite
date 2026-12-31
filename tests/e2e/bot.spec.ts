@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { conferirPagamento, entrar, expect, fecharPedido, porNoCarrinho, sql, test, tornarEquipe } from './apoio';
+import { conferirPagamento, criarContaDeEmail, entrar, expect, fecharPedido, novaPessoa, novoEmail, porNoCarrinho, simularDiscord, sql, test, tornarEquipe, type Pessoa } from './apoio';
 
 // Aqui o teste faz o papel do bot. Este arquivo roda sozinho, depois dos outros, porque o bot ativo muda as telas de todos.
 test.describe.configure({ mode: 'serial' });
@@ -102,6 +102,52 @@ test('confirmar o Pix pede o cargo ao bot; se ele falhar, aparece o comando', as
   await sql(`update pedido set situacao = 'CANCELADO', cancelado_em = now() where usuario_id = $1`, [conta.id]);
   await page.reload();
   await expect(page.getByTestId('comando')).toHaveText([/^\/vip tirar membro:\d+$/]);
+});
+
+test('quem troca de Discord com um VIP valendo: a equipe passa o cargo sem dar a duas pessoas', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const conectar = async (pessoa: Pessoa) => {
+    await page.context().unrouteAll();
+    await simularDiscord(page, pessoa);
+    await page.goto('/perfil');
+    await page.getByRole('button', { name: 'Conectar o Discord' }).click();
+    await page.getByRole('link', { name: 'Autorizar' }).click();
+    await expect(page.getByText('com o Discord conectado')).toBeVisible();
+  };
+  const [antigo, novo] = [novaPessoa('antigo'), novaPessoa('novo')];
+  await criarContaDeEmail(page, novoEmail());
+  await conectar(antigo);
+  await porNoCarrinho(page, { 'vip-3': 1 });
+  const referencia = await fecharPedido(page);
+  const [conta] = await sql<{ id: string }>('select usuario_id as id from conta where identificador = $1', [antigo.discordId]);
+  await tornarEquipe(conta!.id);
+  await page.goto(`/equipe/${referencia}`);
+  await conferirPagamento(page);
+  await page.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
+  await expect(page.getByText('O bot vai acertar o cargo de VIP em instantes.')).toBeVisible();
+  for (const t of await buscar(request)) await responder(request, { id: t.id, ok: true });
+
+  await page.goto('/perfil');
+  await page.getByText('Desconectar o Discord').click();
+  await expect(page.getByText('Você também sai da equipe')).toBeVisible();
+  await page.getByRole('button', { name: 'Desconectar' }).click();
+  await expect(page.getByRole('button', { name: 'Conectar o Discord' })).toBeVisible();
+  expect((await page.goto(`/equipe/${referencia}`))!.status()).toBe(404);
+  await conectar(novo);
+  await expect(page.getByText(`O cargo do seu VIP está no Discord anterior, ${antigo.nick}.`)).toBeVisible();
+
+  await tornarEquipe(conta!.id);
+  await page.goto(`/equipe/${referencia}`);
+  await expect(page.getByText('A pessoa trocou de Discord.')).toBeVisible();
+  await expect(page.getByTestId('comando')).toHaveText([`/vip tirar membro:${antigo.discordId}`]);
+  expect(await buscar(request)).toEqual([]);
+  await page.getByRole('button', { name: 'Já tirei. Dar o cargo ao novo' }).click();
+  await expect(page.getByText('O bot vai acertar o cargo de VIP em instantes.')).toBeVisible();
+  await expect(page.getByText('A pessoa trocou de Discord.')).toHaveCount(0);
+  expect(await buscar(request)).toMatchObject([{ tipo: 'VIP', pessoa: novo.discordId, nivel: 'Guardião' }]);
+  await page.goto('/perfil');
+  await expect(page.getByText('com o Discord conectado')).toBeVisible();
+  await expect(page.getByText('O cargo do seu VIP está no Discord anterior')).toHaveCount(0);
 });
 
 test('uma novidade pode ser avisada no Discord uma vez', async ({ page, request }) => {

@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
+import { AvisoDaLigacao } from '@/components/aviso-da-ligacao';
 import { Comprovante } from '@/components/comprovante';
 import { Copiar } from '@/components/copiar';
+import { EntrarComDiscord } from '@/components/entrar-com-discord';
 import { TicketDoPedido } from '@/components/ticket-do-pedido';
 import { DISCORD } from '@/content/contatos';
 import { ambiente, botLigado } from '@/lib/ambiente';
@@ -20,7 +22,10 @@ import { exigirConta } from '@/lib/sessao';
 
 export const metadata: Metadata = paginaPrivada('Pedido');
 
-export default async function PaginaDoPedido({ params }: { params: Promise<{ ref: string }> }) {
+type Props = { params: Promise<{ ref: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function PaginaDoPedido({ params, searchParams }: Props) {
+  const { error } = await searchParams;
   const { ref } = await params;
   const conta = await exigirConta(`/pedidos/${encodeURIComponent(ref)}`);
   const pedido = (await buscarPedido(banco(), decodeURIComponent(ref), conta.id)) ?? notFound();
@@ -47,7 +52,7 @@ export default async function PaginaDoPedido({ params }: { params: Promise<{ ref
             Ver todos os pedidos
           </Link>
         </div>
-        {pedido.situacao === 'AGUARDANDO' ? <Pagar pedido={pedido} /> : <Andamento pedido={pedido} />}
+        {pedido.situacao === 'AGUARDANDO' ? <Pagar pedido={pedido} erroDaLigacao={error} /> : <Andamento pedido={pedido} />}
       </div>
     </section>
   );
@@ -85,12 +90,13 @@ function TicketAMao({ mensagem }: { mensagem: string }) {
 
 const estadoDoTicket = (t?: Tarefa) => (t ? ({ PENDENTE: 'esperando', FEITA: 'aberto', FALHOU: 'falhou' } as const)[t.situacao] : 'nenhum');
 
-async function Pagar({ pedido }: { pedido: Pedido }) {
+async function Pagar({ pedido, erroDaLigacao }: { pedido: Pedido; erroDaLigacao: unknown }) {
   const { PIX_CHAVE, PIX_CIDADE, PIX_NOME } = ambiente();
   const codigo = codigoPix({ chave: PIX_CHAVE, nome: PIX_NOME, cidade: PIX_CIDADE, centavos: pedido.totalCentavos, txid: pedido.referencia });
   const qr = await QRCode.toString(codigo, { type: 'svg', margin: 3, errorCorrectionLevel: 'M' });
   const mensagem = mensagemDoTicket(pedido);
-  const comBot = botLigado() && (await botAtivo(banco()));
+  const botPronto = botLigado() && (await botAtivo(banco()));
+  const comBot = botPronto && !!pedido.discordId;
   const { TICKET: ticket } = comBot ? await tarefasDoPedido(banco(), pedido.id) : {};
   return (
     <ol className="passos">
@@ -139,7 +145,16 @@ async function Pagar({ pedido }: { pedido: Pedido }) {
               )}
             </>
           ) : (
-            <TicketAMao mensagem={mensagem} />
+            <>
+              <TicketAMao mensagem={mensagem} />
+              {botPronto && (
+                <>
+                  <AvisoDaLigacao erro={erroDaLigacao} />
+                  <p className="fraca">Se conectar o Discord à sua conta, o bot abre o ticket por você e dá o cargo de VIP sozinho.</p>
+                  <EntrarComDiscord voltar={`/pedidos/${mostrarReferencia(pedido.referencia)}`} conectar className="bt contorno" />
+                </>
+              )}
+            </>
           )}
         </div>
       </li>

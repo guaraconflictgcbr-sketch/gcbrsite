@@ -59,6 +59,16 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 - [x] 8.6 Editar novidades e mods no painel, com o conteúdo atual levado por migração; verificar com testes campos inválidos, endereço repetido e texto com HTML, e com Playwright criar, esconder e apagar
 - [x] 8.7 Gerar o comprovante do pedido e pedir o envio dele nas orientações de compra; verificar com Playwright os itens e o total, o arquivo baixado, a cópia da imagem, o acesso só de quem comprou e nicks com emoji
 
+## 8A. ID do jogo e entrada com e-mail
+
+- [x] 8A.1 Pedir o ID do Arma Reforger na compra, com passo a passo; verificar com testes os formatos aceitos e a explicação de cada engano, e com Playwright a compra, o perfil, a mensagem do ticket e o comprovante
+- [x] 8A.2 Enviar e-mails por SMTP com limite por endereço e por hora; verificar com testes o limite, a falha do serviço e que o endereço não vai para o registro
+- [x] 8A.3 Criar cadastro, confirmação, entrada e senha nova; verificar com testes senha fácil, e-mail repetido, link usado, muitas tentativas e campos que o navegador não pode definir, e com Playwright o caminho inteiro com uma caixa de e-mail de teste
+- [x] 8A.4 Ligar o Discord a uma conta de e-mail; verificar com testes que o e-mail e a senha continuam valendo, que um Discord com conta é recusado, que o cargo de um VIP já pago espera a equipe que dá para desconectar e que trocar de Discord não dá o mesmo VIP a duas pessoas
+- [x] 8A.5 Atender pedidos de contas sem Discord; verificar que o bot não recebe tarefa e que o painel avisa que o nick foi só escrito
+- [x] 8A.6 Revisar a segurança das contas e corrigir; verificar com testes que o clique da dona do e-mail não dá acesso a quem fez o cadastro, que as respostas não revelam quem tem conta e que cadastros falsos não bloqueiam a troca de senha
+- [ ] 8A.7 **(dono)** Criar conta em um serviço de envio e cadastrar os registros de DNS dele; verificar que uma mensagem real chega na caixa de entrada
+
 ## 8B. Ligação com o bot do Discord
 
 - [x] 8B.1 Criar a fila de tarefas e o endereço do bot protegido por segredo; verificar com testes a ordem, a repetição, as novas tentativas, a troca de tarefa ao cancelar e a recusa sem segredo
@@ -78,7 +88,7 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 
 ## 10. Verificação final e troca
 
-- [ ] 10.1 Percorrer no provisório a entrada com Discord, um pedido, a confirmação e o VIP; verificar que não há erros no navegador nem no log do serviço
+- [ ] 10.1 Percorrer no provisório a entrada com Discord e com e-mail, um pedido, a confirmação e o VIP; verificar que não há erros no navegador nem no log do serviço
 - [ ] 10.2 **(dono)** Pagar um pedido real de valor baixo; verificar que o banco aceita o código e o que aparece no extrato
 - [ ] 10.3 Fazer uma revisão de segurança de contas, pedidos e painel; verificar que não resta falha séria em aberto
 - [ ] 10.4 **(dono)** Aprovar a troca; verificar que a aprovação foi dada depois de 10.1 a 10.3
@@ -89,4 +99,3 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 
 - Arquivar esta mudança depois da troca concluída.
 - Decidir se cada nível de VIP terá um cargo próprio no Discord.
-- Propor em outra mudança o cadastro com e-mail e senha, se ainda fizer falta.
