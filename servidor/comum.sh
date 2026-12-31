@@ -40,6 +40,8 @@ saudavel() {
       curl -fsS -o /dev/null -m 10 "$LOCAL/" && curl -fsS -o /dev/null -m 10 "$LOCAL/entrar" && return 0
       return 1
     fi
+    # O processo caiu e o systemd já o iniciou de novo: não adianta esperar.
+    [ "$(systemctl show -P NRestarts guara-web.service)" = 0 ] || return 1
     sleep 1
   done
   return 1

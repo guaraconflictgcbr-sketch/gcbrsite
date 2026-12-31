@@ -10,7 +10,7 @@ destino=${GUARA_VPS:-$(sed -n 's/^GUARA_VPS=//p' .env.publicar 2>/dev/null || tr
 [ -n "$destino" ] || { echo 'Falta GUARA_VPS, como root@servidor.' >&2; exit 1; }
 no_servidor() { ssh -o ConnectTimeout=15 -o ServerAliveInterval=30 "$destino" "$@"; }
 SERVIDOR=/opt/guara-web/servidor
-enviar_scripts() { git archive "$1" servidor | no_servidor 'mkdir -p /opt/guara-web && tar -x --no-same-owner -C /opt/guara-web'; }
+enviar_scripts() { git archive "$1" servidor | no_servidor 'mkdir -p /opt/guara-web && tar -x --no-same-owner --no-same-permissions -C /opt/guara-web'; }
 
 case ${1:-} in
   voltar) no_servidor "$SERVIDOR/publicar.sh voltar"; exit ;;

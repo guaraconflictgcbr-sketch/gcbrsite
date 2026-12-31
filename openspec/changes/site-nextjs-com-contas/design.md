@@ -149,7 +149,10 @@ Também em 31/12/2026, o dono do projeto trocou a ordem das temporadas: Leste Eu
 ### 9. Publicação
 
 - Serviço `guara-web` com usuário próprio, escutando só em `127.0.0.1`, com limite de memória, atrás do Caddy.
-- `scripts/publicar.sh` envia o código do commit, compila na VPS em uma pasta nova com limite de memória, aplica migrações, troca o atalho `current` e reinicia. Se o teste de saúde falhar, volta sozinho para a versão anterior.
+- `scripts/publicar.sh` envia o código do commit, compila na VPS em uma pasta nova com limite de memória, copia o banco, aplica migrações, troca o atalho `atual` e reinicia. Se o teste de saúde falhar, volta sozinho para a versão anterior. A pasta `servidor/` tem a parte que roda lá.
+- Quem compila é o usuário `guara-build`. O código de terceiros que roda na compilação não alcança os segredos nem o banco, e o site no ar não consegue mudar o próprio código.
+- O site entra no banco pelo soquete local, e o Postgres reconhece o usuário do sistema. Não há senha do banco para guardar.
+- `guara-configurar` pergunta as chaves do Discord e do e-mail no servidor, para elas não passarem por chat nem pelo repositório.
 - Segredos em um arquivo do servidor, fora do repositório, legível só pelo serviço. O repositório tem um `.env.example` sem valores.
 - `pg_dump` diário do banco `guara`, guardado por 14 dias.
 

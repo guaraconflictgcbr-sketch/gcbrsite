@@ -1,7 +1,6 @@
 [Unit]
 Description=Site do Guara Conflict
-After=network-online.target postgresql.service
-Wants=network-online.target
+After=network.target postgresql.service
 # Sem versão publicada, o serviço é pulado em vez de ficar reiniciando.
 ConditionPathExists=/opt/guara-web/atual/package.json
 

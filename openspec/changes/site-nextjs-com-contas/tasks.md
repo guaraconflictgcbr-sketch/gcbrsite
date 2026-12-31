@@ -80,11 +80,11 @@ Tarefas marcadas com **(dono)** dependem do dono do projeto, porque envolvem con
 ## 9. Publicação no endereço provisório
 
 - [ ] 9.1 **(dono)** Cadastrar os endereços de retorno na aplicação do Discord e colocar o segredo dela no arquivo do servidor; verificar que a tela de autorização do Discord abre com o nome certo e só pede a identidade
-- [ ] 9.2 Criar banco, usuário e serviço na VPS, sem tocar nos outros projetos; verificar que o banco só aceita conexão local e que o serviço escuta só em `127.0.0.1`
-- [ ] 9.3 Escrever `scripts/publicar.sh` com compilação limitada, migração, troca de versão e volta automática; verificar publicando uma versão quebrada de propósito no provisório e vendo a anterior continuar no ar
-- [ ] 9.4 Configurar o backup diário; verificar restaurando um backup em um banco temporário
-- [ ] 9.5 Apontar o endereço provisório para o serviço; verificar que os outros sites da VPS respondem igual antes e depois
-- [ ] 9.6 Atualizar o README com publicação, volta atrás e restauração do banco; verificar executando cada comando descrito
+- [x] 9.2 Criar banco, usuário e serviço na VPS, sem tocar nos outros projetos; verificar que o banco só aceita conexão local e que o serviço escuta só em `127.0.0.1`
+- [x] 9.3 Escrever `scripts/publicar.sh` com compilação limitada, migração, troca de versão e volta automática; verificar publicando uma versão quebrada de propósito no provisório e vendo a anterior continuar no ar
+- [x] 9.4 Configurar o backup diário; verificar restaurando um backup em um banco temporário
+- [x] 9.5 Apontar o endereço provisório para o serviço; verificar que os outros sites da VPS respondem igual antes e depois
+- [x] 9.6 Atualizar o README com publicação, volta atrás e restauração do banco; verificar executando cada comando descrito
 
 ## 10. Verificação final e troca
 

@@ -8,7 +8,7 @@ import pg from 'pg';
 const [acao, discordId] = process.argv.slice(2);
 const usoCerto = acao === 'lista' || (['dar', 'tirar'].includes(acao) && /^\d{15,22}$/.test(discordId ?? ''));
 if (!usoCerto) {
-  console.error('Use: npm run equipe -- lista | dar <identificador do Discord> | tirar <identificador do Discord>');
+  console.error('Use: lista | dar <identificador do Discord> | tirar <identificador do Discord>');
   process.exit(1);
 }
 if (!process.env.DATABASE_URL && existsSync('.env.local')) process.loadEnvFile('.env.local');
