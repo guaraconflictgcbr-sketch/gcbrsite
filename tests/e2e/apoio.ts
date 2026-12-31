@@ -79,3 +79,13 @@ export const porNoCarrinho = async (page: Page, itens: Record<string, number>) =
   if (page.url() === 'about:blank') await page.goto('/');
   await page.evaluate((c) => localStorage.setItem('guara-carrinho', JSON.stringify(c)), itens);
 };
+
+/** Abre a conferência do pagamento. Insiste no clique, porque o primeiro pode cair antes de a página responder. */
+export async function conferirPagamento(page: Page) {
+  const janela = page.getByRole('dialog', { name: 'O Pix está no extrato?' });
+  await expect(async () => {
+    if (!(await janela.isVisible())) await page.getByRole('button', { name: 'Confirmar pagamento' }).click({ timeout: 1000 });
+    await expect(janela).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  return janela;
+}

@@ -1,4 +1,4 @@
-import { entrar, expect, fecharPedido, porNoCarrinho, sql, test, tornarEquipe } from './apoio';
+import { conferirPagamento, entrar, expect, fecharPedido, porNoCarrinho, sql, test, tornarEquipe } from './apoio';
 
 test.describe('acesso', () => {
   test('para visitante e jogador, o painel não existe', async ({ page }) => {
@@ -14,7 +14,7 @@ test.describe('acesso', () => {
     const referencia = await fecharPedido(page);
     await tornarEquipe(conta.id);
     await page.goto(`/equipe/${referencia}`);
-    await page.getByRole('button', { name: 'Confirmar pagamento' }).click();
+    await conferirPagamento(page);
     await tornarEquipe(conta.id, false);
     await page.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
     await expect(page.getByRole('heading', { name: 'Aqui não tem nada' })).toBeVisible();
@@ -40,8 +40,7 @@ test('da referência do ticket até a entrega', async ({ page, browser, context 
   await page.getByRole('link', { name: new RegExp(referencia) }).click();
 
   await expect(page.getByTestId('comando')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Confirmar pagamento' }).click();
-  const janela = page.getByRole('dialog', { name: 'O Pix está no extrato?' });
+  const janela = await conferirPagamento(page);
   for (const dado of ['R$ 105,00', 'Maria da Silva', referencia]) await expect(janela.getByText(dado, { exact: true })).toBeVisible();
   await janela.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
   await expect(janela).toBeHidden();
@@ -70,7 +69,7 @@ test('com duas pessoas confirmando, a segunda vê que já estava pago', async ({
   const outra = await context.newPage();
   for (const p of [page, outra]) {
     await p.goto(`/equipe/${referencia}`);
-    await p.getByRole('button', { name: 'Confirmar pagamento' }).click();
+    await conferirPagamento(p);
   }
   await page.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
   await expect(page.getByRole('button', { name: 'Marcar como entregue' })).toBeVisible();
@@ -84,7 +83,7 @@ test('cancelar exige motivo, desfaz o VIP e o jogador vê o motivo', async ({ pa
   await porNoCarrinho(page, { 'vip-1': 1 });
   const referencia = await fecharPedido(page);
   await page.goto(`/equipe/${referencia}`);
-  await page.getByRole('button', { name: 'Confirmar pagamento' }).click();
+  await conferirPagamento(page);
   await page.getByRole('button', { name: 'Sim, o Pix entrou' }).click();
   await expect(page.getByText('Mercenário, 30 dias')).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar pedido' }).click();
@@ -129,6 +128,7 @@ test('a equipe muda quantos dias faltam para a próxima temporada', async ({ pag
   await expect(page.getByText('Começa hoje, assim que você salvar.')).toBeVisible();
   await page.getByRole('button', { name: 'Salvar dias' }).click();
   await expect(page.getByRole('heading', { name: 'No ar: Leste Europeu' })).toBeVisible();
+  await expect(page.getByText('Começou hoje. Para adiar, digite outro número e salve.')).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leste Europeu');
   await sql('delete from temporada_inicio');

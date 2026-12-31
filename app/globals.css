@@ -23,6 +23,8 @@
 html { scroll-padding-top: 80px; }
 body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--noite); color: var(--areia); color-scheme: dark; font: 16px/1.55 var(--fonte), 'Helvetica Neue', Arial, sans-serif; overflow-x: clip; }
 main { flex: 1; }
+/* Página de uma faixa só: ela vai até o rodapé. */
+main:has(> .mapa:only-child) { display: grid; }
 h1, h2, h3, .tit { font-stretch: 68%; font-weight: 800; line-height: 1.02; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(44px, 6vw, 76px); font-weight: 900; }
 h2 { font-size: clamp(32px, 4.2vw, 50px); }
@@ -102,7 +104,8 @@ img { display: block; }
 .capa { position: relative; margin-bottom: -1px; overflow: hidden; padding: 0 var(--lado); color: var(--noite); }
 .capa.t-claro { color: var(--areia); }
 .capa .cena { object-fit: cover; object-position: right bottom; }
-.capa .in { position: relative; z-index: 1; min-height: min(620px, 78vh); padding: clamp(32px, 5vw, 64px) 0 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+/* 43.1vw é a proporção do desenho (620 por 1440). Com menos altura, a capa cortaria a cabeça do Guará. */
+.capa .in { position: relative; z-index: 1; min-height: max(min(620px, 78vh), 43.1vw); padding: clamp(32px, 5vw, 64px) 0 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .capa h1 { font-size: clamp(76px, 14vw, 190px); font-stretch: 62%; line-height: .8; margin: 6px 0 .17em -4px; max-width: 8ch; }
 .capa h1.comprido { font-size: clamp(64px, 10vw, 138px); line-height: .84; }
 .capa p { max-width: 40ch; font-size: 17px; font-weight: 500; }
@@ -126,12 +129,14 @@ img { display: block; }
 .prox { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 /* O chão do desenho continua abaixo dele, para o texto nunca cair sobre a neve ou a areia. */
 .prox .quadro { position: absolute; inset: 0 0 52px; }
-.prox article { position: relative; min-height: 360px; display: flex; align-items: flex-end; padding: 26px var(--lado) 22px; overflow: hidden; background: var(--breu); }
+/* A altura acompanha a largura, para o desenho não perder o topo em telas largas. */
+.prox article { position: relative; min-height: max(360px, 16.5vw); display: flex; align-items: flex-end; padding: 26px var(--lado) 22px; overflow: hidden; background: var(--breu); }
+.prox article:only-child { min-height: max(360px, 32vw); }
 .prox .cena { object-fit: cover; object-position: center bottom; }
 .prox div { position: relative; }
 .prox h2, .prox h3 { font-size: clamp(34px, 4vw, 50px); }
 .prox p { margin-top: 2px; }
-@media (max-width: 640px) { .prox article { min-height: 290px; padding-bottom: 14px; } }
+@media (max-width: 640px) { .prox article, .prox article:only-child { min-height: 290px; padding-bottom: 14px; } }
 
 /* Novidades */
 .nots { list-style: none; padding: 0; }

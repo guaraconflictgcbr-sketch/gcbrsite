@@ -34,6 +34,23 @@ test('páginas de quem entrou cabem na tela, mesmo com nick comprido', async ({ 
   for (const caminho of ['/perfil', `/pedidos/${referencia}`, '/equipe', `/equipe/${referencia}`, '/equipe/temporadas']) await conferirLargura(page, caminho);
 });
 
+test('em telas largas, os desenhos aparecem sem cortar o que importa', async ({ page }) => {
+  // O Guará ocupa a altura toda da capa. Nas faixas, soldados, blindado e navios ficam nos 60% de baixo.
+  const minimo = { '.capa': 620 / 1440, '.prox .quadro': (0.6 * 330) / 720 };
+  for (const largura of [1024, 1366, 1440, 1920, 2560, 3440]) {
+    await page.setViewportSize({ width: largura, height: 700 });
+    for (const caminho of ['/', '/temporada']) {
+      await page.goto(caminho);
+      for (const [seletor, proporcao] of Object.entries(minimo)) {
+        for (const quadro of await page.locator(seletor).all()) {
+          const { width, height } = (await quadro.boundingBox())!;
+          expect(height / width, `${seletor} em ${caminho} com ${largura} px`).toBeGreaterThanOrEqual(proporcao - 0.002);
+        }
+      }
+    }
+  }
+});
+
 test('pelo teclado, tudo recebe foco visível e em ordem', async ({ page }) => {
   await page.goto('/loja');
   const esperados = await page.locator('a:visible, button:visible, input:visible').count();

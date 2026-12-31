@@ -44,7 +44,9 @@ export function DiasDasTemporadas({ hoje, maximo, linhas }: { /** Dia de hoje em
                 : n === null || n > maximo
                   ? `Use um número de 0 a ${maximo}.`
                   : n === 0
-                    ? 'Começa hoje, assim que você salvar.'
+                    ? l.faltam === 0
+                      ? 'Começou hoje. Para adiar, digite outro número e salve.'
+                      : 'Começa hoje, assim que você salvar.'
                     : `Começa em ${porExtensoComAno(dataDe(hoje + n))}, à meia-noite de Brasília.`}
             </p>
           </div>
